@@ -10,5 +10,6 @@
 	},
 	"oxygen_per_glucose": 6.0,
 	"repair_min_release": 0.55,
+	"repair_steps": 8,
 	"fuel_stage_tolerance": 0.9
 }

@@ -7,6 +7,7 @@ var _lesson_label: Label = null
 var _tabs: TabContainer = null
 var _body: BodyView = null
 var _activity: ActivityTab = null
+var _repair: RepairTab = null
 
 
 func _ready() -> void:
@@ -41,6 +42,10 @@ func _ready() -> void:
 	tabs.add_child(activity)
 	tabs.set_tab_title(activity.get_index(), "Rest / Jog")
 	_activity = activity
+	var repair: RepairTab = RepairTab.new()
+	repair.name = "Repair"
+	tabs.add_child(repair)
+	_repair = repair
 	_update_activity_tab()
 	add_child(tabs)
 	_tabs = tabs
@@ -69,6 +74,8 @@ func _on_view_requested(target: String) -> void:
 func _update_activity_tab() -> void:
 	if _tabs != null and _activity != null:
 		_tabs.set_tab_hidden(_activity.get_index(), not GameState.lesson.has_feature("rest_jog"))
+	if _tabs != null and _repair != null:
+		_tabs.set_tab_hidden(_repair.get_index(), not GameState.lesson.has_feature("protein_repair"))
 
 
 func _on_lesson_changed() -> void:

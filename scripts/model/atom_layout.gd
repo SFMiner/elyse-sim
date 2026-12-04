@@ -3,8 +3,10 @@ extends RefCounted
 ## Where each of the 36 atoms of one cellular respiration sits before and after, so the atom view can show the SAME
 ## atoms regrouping. Pure data, no nodes. The box is 2.4 wide and 1.0 tall (the view scales it, keeping circles round).
 ## Before: 1 glucose (C6 H12 O6) on the left, 6 oxygen (O2) on the right. After: 6 carbon dioxide (CO2) on the left,
-## 6 water (H2O) on the right. Carbon i goes to carbon dioxide i, oxygen molecule k's two atoms go to carbon dioxide k,
-## glucose's oxygen i and hydrogens 2i and 2i+1 go to water i.
+## 6 water (H2O) on the right. Lineage, matching where the oxygen we breathe in ends up (in water): carbon i goes to
+## carbon dioxide i; one atom of oxygen molecule i goes to water i; the other atom of oxygen molecule i and glucose's
+## oxygen i both go to carbon dioxide i; glucose's hydrogens 2i and 2i+1 go to water i. The view only shows atoms
+## moving; no student text claims a lineage.
 
 # === CONSTANTS ===
 const BOX: Vector2 = Vector2(2.4, 1.0)
@@ -83,8 +85,8 @@ func _build() -> void:
 	for i: int in 6:
 		var ang2: float = TAU * float(i) / 6.0
 		var dir2: Vector2 = Vector2(cos(ang2), sin(ang2))
-		# glucose's oxygen i -> the oxygen of water i
-		_add("O", "glucose", "water_%d" % i, GLUCOSE_CENTRE + dir2 * 0.28, water_centre[i])
+		# glucose's oxygen i -> one oxygen of carbon dioxide i (the left one)
+		_add("O", "glucose", "carbon_dioxide_%d" % i, GLUCOSE_CENTRE + dir2 * 0.28, co2_centre[i] + Vector2(-0.14, 0.0))
 	for i: int in 6:
 		var ang3: float = TAU * float(i) / 6.0
 		for side: int in 2:
@@ -92,6 +94,6 @@ func _build() -> void:
 			var h_to: Vector2 = water_centre[i] + Vector2(0.075 * (1.0 if side == 1 else -1.0), 0.085)
 			_add("H", "glucose", "water_%d" % i, GLUCOSE_CENTRE + Vector2(cos(a3), sin(a3)) * 0.40, h_to)
 	for k: int in 6:
-		for side2: int in 2:
-			var sx: float = 1.0 if side2 == 1 else -1.0
-			_add("O", "oxygen_%d" % k, "carbon_dioxide_%d" % k, o2_centre[k] + Vector2(0.06 * sx, 0.0), co2_centre[k] + Vector2(0.14 * sx, 0.0))
+		# the left atom of oxygen molecule k becomes the oxygen of water k, the right atom the right oxygen of carbon dioxide k
+		_add("O", "oxygen_%d" % k, "water_%d" % k, o2_centre[k] + Vector2(-0.06, 0.0), water_centre[k])
+		_add("O", "oxygen_%d" % k, "carbon_dioxide_%d" % k, o2_centre[k] + Vector2(0.06, 0.0), co2_centre[k] + Vector2(0.14, 0.0))

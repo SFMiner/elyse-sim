@@ -123,6 +123,24 @@ async function boot(browser, query) {
 	await (await s.page.$('#game')).screenshot({ path: `${shots}/web-elyse-3_2-after.png` });
 	check(s.errors.length === 0 && !s.logs.some(l => l.includes('SCRIPT ERROR')), 'lesson 3.2: no console error or SCRIPT ERROR' + (s.errors.length ? ': ' + s.errors.join(' | ') : ''));
 	await s.ctx.close();
+	// Lesson 3.3: the Repair tab builds and mends the injured cell in the lean web template.
+	s = await boot(browser, 'lesson=3_3');
+	check(s.logs.some(l => l.includes('elyse: chapter3 ok repair=yes')), 'lesson 3.3: the repair panel is built');
+	await s.page.click('#game', { position: { x: 515, y: 51 } });
+	await s.page.waitForTimeout(600);
+	for (let i = 0; i < 4; i++) {
+		await s.page.click('#game', { position: { x: 521, y: 136 } });
+		await s.page.waitForTimeout(150);
+	}
+	await (await s.page.$('#game')).screenshot({ path: `${shots}/web-elyse-3_3-mending.png` });
+	for (let i = 0; i < 4; i++) {
+		await s.page.click('#game', { position: { x: 521, y: 136 } });
+		await s.page.waitForTimeout(150);
+	}
+	check(s.logs.some(l => l.includes('elyse: repair step 8 of 8')), 'lesson 3.3: eight presses of Next step mend the cell (8 of 8)');
+	await (await s.page.$('#game')).screenshot({ path: `${shots}/web-elyse-3_3-mended.png` });
+	check(s.errors.length === 0 && !s.logs.some(l => l.includes('SCRIPT ERROR')), 'lesson 3.3: no console error or SCRIPT ERROR' + (s.errors.length ? ': ' + s.errors.join(' | ') : ''));
+	await s.ctx.close();
 	// The diagnosis safeguard: at 2.7 and in the sandbox, no code and a wrong code both leave Elyse's results locked.
 	for (const [q, label] of [['lesson=2_7', 'lesson=2_7 with no release code'], ['lesson=2_7&release=WrongCodeWrongCode12', 'lesson=2_7 with a wrong release code'],
 			['lesson=sandbox', 'lesson=sandbox with no release code'], ['lesson=3_5&mode=projection&release=WrongCodeWrongCode12', 'projection with a wrong release code'],

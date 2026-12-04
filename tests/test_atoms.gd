@@ -2,7 +2,7 @@ extends SceneTree
 ## Lesson 3.2 (Phase 4 step 3): the atom layout (the same 36 atoms regroup), the mitochondrion view's three steps,
 ## its constant atom counter, the energy glow and carbon dioxide trail, wording, layout, and the zoom from a cell.
 
-const EXPECTED_CHECKS: int = 64
+const EXPECTED_CHECKS: int = 67
 const BANNED_WORDS: Array[String] = ["atp", "ribosome", "ribosomes", "glycolysis", "energy transfer", "energy stored", "energy storage"]
 const CONDITIONS: Array[String] = ["diabetes", "anemia", "pancreas", "asthma"]
 const COUNTER: String = "Atoms before: 36. Atoms after: 36. Carbon 6, hydrogen 12, oxygen 18, in every step."
@@ -103,15 +103,40 @@ func _layout_checks() -> void:
 	_check(inside_ok, "layout: every atom sits inside the box in all three steps")
 	_check(moves_ok, "layout: every atom moves to a new place (nothing is created or destroyed)")
 	_check(lay.position_in(0, 0).is_equal_approx(lay.atoms[0]["from"]) and lay.position_in(0, 2).is_equal_approx(lay.atoms[0]["to"]) and lay.position_in(0, 1).is_equal_approx((lay.atoms[0]["from"] as Vector2).lerp(lay.atoms[0]["to"] as Vector2, 0.5)), "layout: step 1 is the start, step 3 the end, step 2 halfway")
-	# the carbon, hydrogen and oxygen of one water came from glucose; the two oxygen of one carbon dioxide from one O2
-	var from_glucose_ok: bool = true
-	var from_o2_ok: bool = true
+	# lineage: every carbon from glucose; every water oxygen from an O2 molecule; every water hydrogen from glucose; each
+	# carbon dioxide's oxygens are one of glucose's and one of an O2 molecule; each carbon dioxide's carbon is from glucose
+	var carbon_ok: bool = true
+	var water_o_ok: bool = true
+	var water_h_ok: bool = true
+	var co2_o_ok: bool = true
+	var o2_split_ok: bool = true
+	var from_o2: Dictionary = {}
+	var co2_o: Dictionary = {}
 	for a2: Dictionary in lay.atoms:
-		if String(a2["after"]).begins_with("water"):
-			from_glucose_ok = from_glucose_ok and String(a2["before"]) == "glucose"
-		if String(a2["after"]).begins_with("carbon_dioxide") and String(a2["element"]) == "O":
-			from_o2_ok = from_o2_ok and String(a2["before"]).begins_with("oxygen_")
-	_check(from_glucose_ok and from_o2_ok, "layout: water is built from glucose's atoms, and carbon dioxide's oxygen comes from the O2 molecules")
+		var el: String = String(a2["element"])
+		var before_g: String = String(a2["before"])
+		var after_g: String = String(a2["after"])
+		if el == "C":
+			carbon_ok = carbon_ok and before_g == "glucose" and after_g.begins_with("carbon_dioxide")
+		elif after_g.begins_with("water"):
+			if el == "O":
+				water_o_ok = water_o_ok and before_g.begins_with("oxygen_")
+				from_o2[before_g] = int(from_o2.get(before_g, 0)) + 1
+			else:
+				water_h_ok = water_h_ok and before_g == "glucose"
+		elif el == "O":
+			if not co2_o.has(after_g):
+				co2_o[after_g] = []
+			(co2_o[after_g] as Array).append(before_g.begins_with("oxygen_"))
+	for g: String in co2_o:
+		var kinds: Array = co2_o[g]
+		co2_o_ok = co2_o_ok and kinds.size() == 2 and kinds.count(true) == 1 and kinds.count(false) == 1
+	for k: String in from_o2:
+		o2_split_ok = o2_split_ok and int(from_o2[k]) == 1
+	_check(carbon_ok, "layout: every carbon starts in glucose and ends in a carbon dioxide")
+	_check(water_o_ok and from_o2.size() == 6 and o2_split_ok, "layout: every water's oxygen comes from an O2 molecule (one atom from each of the six)")
+	_check(water_h_ok, "layout: every water's hydrogens come from glucose")
+	_check(co2_o_ok and co2_o.size() == 6, "layout: each carbon dioxide's two oxygens are one of glucose's and one from an O2 molecule")
 
 
 func _view_checks() -> void:

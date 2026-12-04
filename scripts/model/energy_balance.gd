@@ -11,6 +11,7 @@ const LIMITERS: Array[String] = ["activity", "oxygen", "food", "enzymes", "deliv
 
 # === VARIABLES ===
 static var _runner: TrialRunner = null
+static var _typical_runner: TrialRunner = null
 static var _config: Dictionary = {}
 
 
@@ -24,12 +25,28 @@ static func config() -> Dictionary:
 
 ## One evaluation. `meal` scales every fuel quantity (a card's small meal); the player never sets it.
 ## Keys: need, fuel, oxygen (already divided by 6), release, fraction, limiter, food_eaten, food_broken_down,
-## fuel_in_blood, fuel_in_cells (all at Walk, before the activity scale), co2_made, water_made, needs_met.
+## fuel_in_blood, fuel_in_cells (all at Walk, before the activity scale), amino_cells, co2_made, water_made, needs_met.
 static func evaluate(profile_id: String, seed_value: int, activity: String, meal: float = 1.0) -> Dictionary:
-	var cfg: Dictionary = config()
 	if _runner == null:
 		_runner = TrialRunner.new()
-	var snap: Dictionary = _runner.run_standard_test(profile_id, seed_value)
+	return _from_snapshot(profile_id, seed_value, activity, meal, _runner.run_standard_test(profile_id, seed_value))
+
+
+## The same evaluation on the typical meal: the model's jitter-free base, no seed. Protein repair uses this, because
+## the meal jitter (starch varies up to 8% between seeds) is wider than the gap between the diabetes and pancreas profiles.
+static func evaluate_typical(profile_id: String, activity: String = "walk", meal: float = 1.0) -> Dictionary:
+	if _typical_runner == null:
+		var cfg: Dictionary = ConditionProfile.load_config()
+		cfg["jitter"] = {"starch": 0.0, "protein": 0.0, "o2_capacity": 0.0}
+		_typical_runner = TrialRunner.new(cfg)
+	var ev: Dictionary = _from_snapshot(profile_id, 0, activity, meal, _typical_runner.run_standard_test(profile_id, 0))
+	ev["typical"] = true
+	return ev
+
+
+# === PRIVATE ===
+static func _from_snapshot(profile_id: String, seed_value: int, activity: String, meal: float, snap: Dictionary) -> Dictionary:
+	var cfg: Dictionary = config()
 	var stages: Dictionary = snap["stages"]
 	var glucose: Dictionary = stages["glucose"]
 	var o2: Dictionary = stages["o2"]
@@ -55,11 +72,11 @@ static func evaluate(profile_id: String, seed_value: int, activity: String, meal
 		"needs_met": release >= need * float(cfg["needs_met"]),
 		"limiter": limiter,
 		"food_eaten": eaten, "food_broken_down": digested, "fuel_in_blood": delivered, "fuel_in_cells": cells,
+		"amino_cells": float((stages["aa"] as Dictionary)["cells"]) * meal,
 		"co2_made": release * 6.0, "water_made": release * 6.0,
 	}
 
 
-# === PRIVATE ===
 ## Which stage of the fuel pathway is the first to fall short: digestion (enzymes), delivery, entry into cells, else the meal.
 static func _fuel_limiter(eaten: float, digested: float, delivered: float, cells: float, tol: float) -> String:
 	if digested < eaten * tol:
