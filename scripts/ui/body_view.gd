@@ -158,6 +158,8 @@ func _bind_all() -> void:
 	if gate_view != null:
 		gate_view.elyse_variant = _membrane_variant()
 		gate_view.hypothetical = bool(resolved["hypothetical"])
+		if gate_view.elyse_variant and not gate_view.hypothetical:
+			print("elyse: membrane view for Elyse open")
 
 
 ## A lab number was pressed in Compare: open where it comes from, drawn with THAT test's profile and labelled

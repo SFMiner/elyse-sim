@@ -44,6 +44,7 @@ func record_compare_run(profile_id: String) -> void:
 ## A commit from the rule-out grid. True (and views refresh) only for the supported condition.
 func commit_diagnosis(choice: String) -> bool:
 	var ok: bool = patient.commit_diagnosis(lesson, gate(), choice)
+	print("elyse: commit %s ok=%s" % [choice, "yes" if ok else "no"])
 	if ok:
 		diagnosis_changed.emit()
 	return ok

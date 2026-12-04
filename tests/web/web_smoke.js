@@ -7,6 +7,8 @@ const port = process.env.PORT || '8841';
 const shots = process.argv[2] || 'shots';
 const base = `http://127.0.0.1:${port}/harness.html`;
 let failures = 0;
+// Click targets inside the 1180x500 game frame, measured from screenshots (see shots/web-elyse-unlocked-*.png).
+const LAB_TAB = { x: 277, y: 51 }, COMMIT_WRONG = { x: 980, y: 358 }, COMMIT_DIABETES = { x: 980, y: 220 }, BODY_TAB = { x: 358, y: 51 }, MEMBRANE_BUTTON = { x: 866, y: 82 };
 function check(ok, label) { console.log((ok ? 'PASS ' : 'FAIL ') + label); if (!ok) { failures++; } }
 async function boot(browser, query) {
 	const ctx = await browser.newContext({ viewport: { width: 1200, height: 560 } });
@@ -74,6 +76,41 @@ async function boot(browser, query) {
 		check(s.logs.some(l => l.includes('elyse: boot ok') && l.includes('case=locked')), label + ': case is locked');
 		check(s.errors.length === 0, label + ': no errors');
 		await s.ctx.close();
+	}
+	// Optional unlocked pass. Needs the real release code in the environment (never in a file, a log or a screenshot name):
+	//   $env:ELYSE_RELEASE_CODE = Read-Host ...   (see docs/RELEASE_CODE.md)
+	// Skipped, with a message, when the variable is unset. Everything printed here is scrubbed of the code.
+	const code = process.env.ELYSE_RELEASE_CODE || '';
+	if (code === '') {
+		console.log('SKIP unlocked Lab Report pass: ELYSE_RELEASE_CODE is not set');
+	} else {
+		const scrub = t => String(t).split(code).join('<code>').split(encodeURIComponent(code)).join('<code>');
+		try {
+		s = await boot(browser, 'lesson=3_5&mode=projection&release=' + code);
+		const seen = t => s.logs.some(l => l.includes(t));
+		const count = t => s.logs.filter(l => l.includes(t)).length;
+		check(seen('elyse: boot ok lesson=3_5 case=open'), 'unlocked: the case opens with the real code (if this fails, the code is wrong or release.json was not replaced)');
+		if (seen('case=open')) {
+			const clickAt = async (x, y) => { await s.page.click('#game', { position: { x, y } }); await s.page.waitForTimeout(700); };
+			await clickAt(LAB_TAB.x, LAB_TAB.y);
+			check(count('elyse: lab report open rows=5') >= 2, 'unlocked: the Lab Report tab opens with the grid (4 conditions and Elyse; rebuilt when shown)');
+			await (await s.page.$('#game')).screenshot({ path: `${shots}/web-elyse-unlocked-lab.png` });
+			await clickAt(COMMIT_WRONG.x, COMMIT_WRONG.y);
+			check(seen('elyse: commit asthma ok=no'), 'unlocked: a wrong commit is refused');
+			await clickAt(COMMIT_DIABETES.x, COMMIT_DIABETES.y);
+			check(seen('elyse: commit diabetes ok=yes'), 'unlocked: committing diabetes is accepted');
+			await (await s.page.$('#game')).screenshot({ path: `${shots}/web-elyse-unlocked-committed.png` });
+			await clickAt(BODY_TAB.x, BODY_TAB.y);
+			await clickAt(MEMBRANE_BUTTON.x, MEMBRANE_BUTTON.y);
+			check(seen('elyse: membrane view for Elyse open'), 'unlocked: the membrane view for Elyse is bound after the commit');
+			await (await s.page.$('#game')).screenshot({ path: `${shots}/web-elyse-unlocked-membrane.png` });
+		}
+		const bad = s.errors.map(scrub);
+		check(bad.length === 0 && !s.logs.some(l => l.includes('SCRIPT ERROR')), 'unlocked: no console error or SCRIPT ERROR' + (bad.length ? ': ' + bad.join(' | ') : ''));
+		await s.ctx.close();
+		} catch (e) {
+			check(false, 'unlocked: pass stopped: ' + scrub(e && e.message ? e.message : e).split('\n')[0]);   // a Playwright error can quote the address
+		}
 	}
 	await browser.close();
 	console.log(failures === 0 ? 'ALL BROWSER CHECKS PASSED' : failures + ' BROWSER CHECK(S) FAILED');

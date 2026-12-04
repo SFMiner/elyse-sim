@@ -30,6 +30,7 @@ func rebuild() -> void:
 		add_child(l)
 		var report: Dictionary = GameState.patient.lab_report(GameState.lesson, gate)
 		grid_view = RuleOutGridView.new(RuleOutGrid.new(report))
+		print("elyse: lab report open rows=%d" % grid_view.grid.rows().size())
 		grid_view.commit_pressed.connect(_on_commit)
 		add_child(grid_view)
 		if GameState.patient.diagnosis_committed:
