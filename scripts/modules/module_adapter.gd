@@ -20,6 +20,7 @@ var _list_buttons: Array[Button] = []
 var _map_buttons: Array[Button] = []
 var _scale: float = 1.0
 var _origin: Vector2 = Vector2.ZERO
+var _bottleneck: Dictionary = {}
 
 const MAP_MARGIN: float = 4.0
 const LIST_COLUMNS: int = 4
@@ -42,6 +43,51 @@ func set_view_options(opts: Dictionary) -> void:
 	_options = opts.duplicate(true)
 	_on_options()
 	queue_redraw()
+
+
+## Marks the first below-healthy segment of a pathway (see BottleneckMap). Only a view flagged hypothetical may show it:
+## an Elyse-bound view ignores the call and clears any mark, so the marking can never reach her views.
+func set_bottleneck(info: Dictionary) -> void:
+	for key: Variant in _region_buttons():
+		_mark_button(_region_buttons()[key] as Button, false)
+	_bottleneck = {}
+	if bool(_options.get("hypothetical", false)) and not info.is_empty() and String(info.get("view", "")) == _view_id():
+		_bottleneck = info.duplicate(true)
+		for key: Variant in _bottleneck["regions"]:
+			if _region_buttons().has(String(key)):
+				_mark_button(_region_buttons()[String(key)] as Button, true)
+		if _caption != null:
+			_caption.text = String(_bottleneck["text"])
+
+
+func bottleneck() -> Dictionary:
+	return _bottleneck.duplicate(true)
+
+
+## Which map region buttons exist, by key. Subclasses override.
+func _region_buttons() -> Dictionary:
+	return {}
+
+
+## The BottleneckMap view id this adapter draws. Subclasses override.
+func _view_id() -> String:
+	return ""
+
+
+func _mark_button(b: Button, on: bool) -> void:
+	var sb: StyleBoxFlat = b.get_theme_stylebox("normal") as StyleBoxFlat
+	if sb == null:
+		return
+	if not sb.has_meta("orig_border"):
+		sb.set_meta("orig_border", sb.border_color)
+	sb.border_color = Color("#C2410C") if on else (sb.get_meta("orig_border") as Color)
+	sb.set_border_width_all(4 if on else 2)
+
+
+## draw_data() plus what every module reports.
+func _common_draw_data(d: Dictionary) -> Dictionary:
+	d["bottleneck"] = _bottleneck.duplicate(true)
+	return d
 
 
 func anchor(anchor_name: String) -> Vector2:

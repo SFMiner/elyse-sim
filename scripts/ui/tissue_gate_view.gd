@@ -12,12 +12,20 @@ var rules: TissueRules = TissueRules.load_from()
 var gate_id: String = "villus"
 var direction: String = "in"
 var elyse_variant: bool = false
+## A what-if view says so on the stage (set by BodyView; Elyse-bound views leave it off).
+var hypothetical: bool = false:
+	set(value):
+		hypothetical = value
+		if _stage != null:
+			_stage.hypothetical = value
+			_stage.queue_redraw()
 
 var _gate_buttons: Dictionary = {}
 var _molecule_buttons: Dictionary = {}
 var _direction_button: Button = null
 var _about: Label = null
 var _result: Label = null
+var _bottleneck: Dictionary = {}
 var _ladder_label: Label = null
 var _stage: _Stage = null
 var _textures: Dictionary = {}
@@ -80,6 +88,24 @@ func _names(ids: Array[String]) -> Array[String]:
 	for id: String in ids:
 		out.append(String(rules.molecule(id)["name"]).to_lower())
 	return out
+
+
+## Marks this gate as the narrowest point of a what-if pathway (see BottleneckMap). Only a hypothetical view may
+## show it; the Elyse-bound gate view ignores the call.
+func set_bottleneck(info: Dictionary, hypothetical: bool) -> void:
+	_bottleneck = {}
+	if hypothetical and not info.is_empty() and String(info.get("view", "")) == "membrane":
+		_bottleneck = info.duplicate(true)
+	_stage.bottleneck = not _bottleneck.is_empty()
+	_stage.queue_redraw()
+
+
+func bottleneck() -> Dictionary:
+	return _bottleneck.duplicate(true)
+
+
+func caption_text() -> String:
+	return _stage.caption_text()
 
 
 ## True when the stage caption is inside the stage and does not touch the wall.
@@ -149,14 +175,19 @@ class _Stage extends Control:
 	var direction: String = "in"
 	var last_molecule: String = ""
 	var last_passes: bool = false
+	var bottleneck: bool = false
+	var hypothetical: bool = false
 	const CAPTION_STRIP: float = 22.0
 
 	## True when the bottom caption sits inside the stage and clear of both wall pieces.
+	func caption_text() -> String:
+		return gate_name + " opening" + (": narrowest point" if bottleneck else "")
+
 	func caption_clear() -> bool:
 		var w: float = size.x
 		var h: float = size.y
 		var font: Font = ThemeDB.fallback_font
-		var cap_w: float = font.get_string_size(gate_name + " opening", HORIZONTAL_ALIGNMENT_LEFT, -1, TissueGateView.LABEL_FONT).x
+		var cap_w: float = font.get_string_size(caption_text(), HORIZONTAL_ALIGNMENT_LEFT, -1, TissueGateView.LABEL_FONT).x
 		var wall_x: float = w * 0.5 - 14.0
 		var box: Rect2 = Rect2(wall_x + 14.0 - cap_w * 0.5, h - CAPTION_STRIP, cap_w, CAPTION_STRIP)
 		var wall_h: float = h - CAPTION_STRIP
@@ -176,9 +207,11 @@ class _Stage extends Control:
 		draw_rect(Rect2(wall_x, 0, 28, gap_top), TissueGateView.WALL_COLOUR)
 		draw_rect(Rect2(wall_x, gap_top + gap, 28, wall_h - gap_top - gap), TissueGateView.WALL_COLOUR)
 		var font: Font = ThemeDB.fallback_font
+		if hypothetical:
+			draw_string(font, Vector2(6.0, 16.0), "Hypothetical: a what-if run, not Elyse.", HORIZONTAL_ALIGNMENT_LEFT, -1, TissueGateView.LABEL_FONT, Color("#1B1B1B"))
 		draw_string(font, Vector2(wall_x - 130.0, 16.0), "Outside", HORIZONTAL_ALIGNMENT_LEFT, -1, TissueGateView.LABEL_FONT, Color("#1B1B1B"))
 		draw_string(font, Vector2(wall_x + 60.0, 16.0), "Inside" if gate_name == "Cell membrane" else "Other side", HORIZONTAL_ALIGNMENT_LEFT, -1, TissueGateView.LABEL_FONT, Color("#1B1B1B"))
-		var cap: String = gate_name + " opening"
+		var cap: String = caption_text()
 		var cap_w: float = font.get_string_size(cap, HORIZONTAL_ALIGNMENT_LEFT, -1, TissueGateView.LABEL_FONT).x
 		draw_string(font, Vector2(wall_x + 14.0 - cap_w * 0.5, h - 5.0), cap, HORIZONTAL_ALIGNMENT_LEFT, -1, TissueGateView.LABEL_FONT, Color("#1B1B1B"))
 		draw_line(Vector2(wall_x - 12.0, gap_top), Vector2(wall_x - 12.0, gap_top + gap), Color("#2B2B2B"), 2.0)

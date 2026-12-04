@@ -6,7 +6,7 @@ extends VBoxContainer
 ## Condition profiles here are what-if tests, labelled hypothetical; Elyse's own results are never shown here.
 
 signal run_finished(profile_id: String)
-signal number_pressed(measure: String, profile_id: String)
+signal number_pressed(measure: String, profile_id: String, run_index: int)
 
 const ROW_HEIGHT: float = 50.0
 const NUMBER_WIDTH: float = 56.0
@@ -17,6 +17,7 @@ const NAME_FONT: int = 13
 var model: CompareModel = CompareModel.new()
 
 var _pick_buttons: Dictionary = {}
+var _group: ButtonGroup = ButtonGroup.new()
 var _run_button: Button = null
 var _again_button: Button = null
 var _status: Label = null
@@ -41,6 +42,7 @@ func _ready() -> void:
 		var pb: Button = Button.new()
 		pb.text = model.profile_label(id)
 		pb.toggle_mode = true
+		pb.button_group = _group
 		pb.custom_minimum_size = Vector2(96, 44)
 		pb.set_meta("key", "pick_" + id)
 		pb.pressed.connect(_on_picked.bind(id))
@@ -125,7 +127,10 @@ func _on_picked(id: String) -> void:
 
 func _show_pick() -> void:
 	for id: String in _pick_buttons:
-		(_pick_buttons[id] as Button).button_pressed = (id == model.selected)
+		var pb: Button = _pick_buttons[id] as Button
+		pb.button_pressed = (id == model.selected)
+		# the word carries the state too (colour is never the only cue, and a screen reader reads the text)
+		pb.text = model.profile_label(id) + (" (selected)" if id == model.selected else "")
 
 
 func _on_run_standard() -> void:
@@ -199,7 +204,7 @@ func _cell(measure: String, run: Dictionary) -> Control:
 	b.custom_minimum_size = Vector2(NUMBER_WIDTH, 44.0)
 	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	b.set_meta("key", "num_%s_%s_%d" % [measure, String(run["profile"]), int(run["index"])])
-	b.pressed.connect(func() -> void: number_pressed.emit(measure, String(run["profile"])))
+	b.pressed.connect(func() -> void: number_pressed.emit(measure, String(run["profile"]), int(run["index"])))
 	cell.add_child(b)
 	_number_buttons.append(b)
 	var col: VBoxContainer = VBoxContainer.new()

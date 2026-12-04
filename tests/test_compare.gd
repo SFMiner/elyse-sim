@@ -2,7 +2,7 @@ extends SceneTree
 ## Lesson 2.4 comparison: the model's seeded trials, the word tags, the panel's layout at both Body-tab heights,
 ## the "only two run buttons" guard, earned progress through the REAL panel and buttons, and the what-if zoom.
 
-const EXPECTED_CHECKS: int = 45
+const EXPECTED_CHECKS: int = 46
 var _pass: int = 0
 var _fail: int = 0
 
@@ -205,6 +205,14 @@ func _scene_checks() -> void:
 	for id2: String in CompareModel.PROFILES:
 		only_asthma = only_asthma and panel.pick_button(id2).button_pressed == (id2 == "asthma")
 	_check(only_asthma and panel.model.selected == "asthma", "scene: choosing a profile shows exactly that profile pressed")
+	var words_ok: bool = true
+	var one_group: bool = true
+	var group: ButtonGroup = panel.pick_button("healthy").button_group
+	for id3: String in CompareModel.PROFILES:
+		var pbtn: Button = panel.pick_button(id3)
+		words_ok = words_ok and pbtn.text.ends_with("(selected)") == (id3 == "asthma")
+		one_group = one_group and pbtn.button_group == group and group != null
+	_check(words_ok and one_group, "scene: the chosen profile also says (selected) in its text, and all five share one ButtonGroup")
 	var asthma_num: Button = null
 	for b: Button in panel.number_buttons():
 		if String(b.get_meta("key")).begins_with("num_o2_breath_asthma_0"):

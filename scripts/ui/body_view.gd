@@ -26,6 +26,7 @@ var _crumb: Label = null
 var _back: Button = null
 var _bar: HBoxContainer = null
 var _compare_entry_active: bool = false
+var _compare_snap: Dictionary = {}
 
 
 func _ready() -> void:
@@ -126,42 +127,69 @@ func _make(id: String) -> ModuleAdapter:
 	return ModuleAdapter.new()
 
 
-## The insulin variant of the membrane gate: only when this is Elyse's view, she has been released and the
-## player has committed, and the profile drawn is diabetes.
+## The insulin variant of the membrane gate: in a what-if diabetes view, or in Elyse's view only once she has
+## been released and the player has committed.
 func _membrane_variant() -> bool:
-	return String(resolved["profile"]) == "diabetes" and not bool(resolved["hypothetical"]) \
-		and GameState.patient.can_show_membrane_view(GameState.lesson, GameState.gate())
+	if String(resolved["profile"]) != "diabetes":
+		return false
+	if bool(resolved["hypothetical"]):
+		return true   # a what-if diabetes test shows the locked gate too; it is labelled hypothetical
+	return GameState.patient.can_show_membrane_view(GameState.lesson, GameState.gate())
 
 
 ## Draws the resolved profile on every module and the membrane variant.
 func _bind_all() -> void:
 	resolved = ZoomNav.resolve(entry, GameState.patient, GameState.lesson, GameState.gate())
-	var snap: Dictionary = CompareModel.runner().run_standard_test(String(resolved["profile"]), SEED)
+	var snap: Dictionary = _compare_snap if _compare_entry_active and not _compare_snap.is_empty() else CompareModel.runner().run_standard_test(String(resolved["profile"]), SEED)
 	for id: String in _adapters:
 		var ad: ModuleAdapter = _adapters[id] as ModuleAdapter
 		ad.set_view_options({"hypothetical": bool(resolved["hypothetical"])})
 		ad.bind_snapshot(snap)
 	if gate_view != null:
 		gate_view.elyse_variant = _membrane_variant()
+		gate_view.hypothetical = bool(resolved["hypothetical"])
 
 
-## A lab number was pressed in Compare: open where it comes from, drawn with THAT test's profile and labelled hypothetical.
-func _on_number(measure: String, profile_id: String) -> void:
-	var target: String = String(NUMBER_TARGETS.get(measure, "digestive"))
+## A lab number was pressed in Compare: open where it comes from, drawn with THAT test's profile and labelled
+## hypothetical. A number that is below healthy opens the first low point of its pathway and marks it.
+func _on_number(measure: String, profile_id: String, run_index: int) -> void:
+	var run: Dictionary = {}
+	for r: Dictionary in compare.runs:
+		if String(r["profile"]) == profile_id and int(r["index"]) == run_index:
+			run = r
+	var info: Dictionary = {}
+	if not run.is_empty():
+		var runner: TrialRunner = CompareModel.runner()
+		var snap: Dictionary = run["snap"]
+		info = BottleneckMap.for_measure(measure, runner.first_below_segments(snap), runner.mismatches(snap))
+		_compare_snap = snap
+	var target: String = String(info["view"]) if not info.is_empty() else String(NUMBER_TARGETS.get(measure, "digestive"))
 	_compare_entry_active = true
 	entry = {"mode": "hypothetical", "profile": profile_id}
 	_bind_all()
 	if nav.jump_to("compare", GameState.lesson):
 		nav.zoom_to(target, GameState.lesson)
+	_apply_bottleneck(info)
 	_show_current()
+
+
+## Marks the low point in the module (or gate) it belongs to and clears every other. Hypothetical views only.
+func _apply_bottleneck(info: Dictionary) -> void:
+	var hyp: bool = bool(resolved["hypothetical"])
+	for id: String in _adapters:
+		(_adapters[id] as ModuleAdapter).set_bottleneck(info)
+	if gate_view != null:
+		gate_view.set_bottleneck(info, hyp)
 
 
 ## Back in the body views, Elyse-bound drawing returns (the what-if entry from Compare ends).
 func _clear_compare_entry() -> void:
 	if _compare_entry_active:
 		_compare_entry_active = false
+		_compare_snap = {}
 		entry = {"mode": "elyse"}
 		_bind_all()
+		_apply_bottleneck({})
 
 
 func zoom(target: String) -> void:

@@ -207,8 +207,16 @@ func _apply_token() -> void:
 	_view.queue_redraw()
 
 
+func _view_id() -> String:
+	return "digestive"
+
+
+func _region_buttons() -> Dictionary:
+	return _buttons
+
+
 func draw_data() -> Dictionary:
-	return _draw_cache.duplicate(true)
+	return _common_draw_data(_draw_cache.duplicate(true))
 
 
 func _update_status() -> void:
@@ -226,7 +234,7 @@ func _update_status() -> void:
 	_status.text = "\n".join(PackedStringArray(parts))
 	var p: Button = _buttons.get("pancreas") as Button
 	if p != null:
-		p.modulate = Color(1, 1, 1, 0.55) if slow and tick > 20 else Color.WHITE
+		p.modulate = Color(1, 1, 1, 0.55) if slow and tick > 20 and not (_bottleneck.get("regions", []) as Array).has("pancreas") else Color.WHITE
 
 
 ## Draws the nutrient dots and waste molecules in map space, above the map and the carrot.

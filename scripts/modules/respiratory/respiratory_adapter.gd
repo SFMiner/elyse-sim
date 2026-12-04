@@ -172,8 +172,16 @@ func _apply() -> void:
 	_status.text = "\n".join(PackedStringArray(lines))
 
 
+func _view_id() -> String:
+	return "respiratory"
+
+
+func _region_buttons() -> Dictionary:
+	return _buttons
+
+
 func draw_data() -> Dictionary:
-	var d: Dictionary = _draw_cache.duplicate(true)
+	var d: Dictionary = _common_draw_data(_draw_cache.duplicate(true))
 	d["outline"] = outline_shown()
 	return d
 

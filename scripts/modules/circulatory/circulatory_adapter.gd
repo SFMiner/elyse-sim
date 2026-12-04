@@ -238,8 +238,12 @@ func _count_kind(kind: String) -> int:
 	return n
 
 
+func _view_id() -> String:
+	return "circulatory"
+
+
 func draw_data() -> Dictionary:
-	return _draw_cache.duplicate(true)
+	return _common_draw_data(_draw_cache.duplicate(true))
 
 
 ## Plasma dots (glucose circles, amino acid squares) over the vessels, in map space.
