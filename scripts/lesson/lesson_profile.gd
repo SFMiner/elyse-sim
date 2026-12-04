@@ -11,6 +11,8 @@ var current_id: String = "1_2"
 var hint_tier: String = "green"
 var extension_on: bool = false
 var projection: bool = false
+## The teacher's release code from the page address (format-checked only; CaseGate checks the value).
+var release_code: String = ""
 
 
 static func load_from(path: String = "res://data/lessons.json") -> LessonProfile:
@@ -98,6 +100,20 @@ func apply_query(query: String) -> void:
 				extension_on = (val != "0")
 			"hint":
 				set_hint_tier(val)
+			"release":
+				release_code = val if valid_release_value(val) else ""
+
+
+## A class-setting choice value: 12 to 32 characters, letters, digits, underscore, hyphen.
+static func valid_release_value(v: String) -> bool:
+	if v.length() < 12 or v.length() > 32:
+		return false
+	for i: int in v.length():
+		var c: int = v.unicode_at(i)
+		var ok: bool = (c >= 48 and c <= 57) or (c >= 65 and c <= 90) or (c >= 97 and c <= 122) or c == 95 or c == 45
+		if not ok:
+			return false
+	return true
 
 
 ## Test and debug override from the ELYSE_LESSON environment variable. Never honoured in a web build.

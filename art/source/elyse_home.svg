@@ -2,17 +2,17 @@
 <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="612" height="792" viewBox="0 0 612 792">
   <title>elyse_home</title>
   <g id="Layer_1" data-name="Layer 1">
-    <rect id="wall" x="0" y="0" width="480" height="360" fill="#eaf2f7" stroke="#2b2b2b" stroke-width="2.5" stroke-miterlimit="10"/>
-    <rect id="floor" x="0" y="280" width="480" height="80" fill="#e3d3b4" stroke="#2b2b2b" stroke-width="2.5" stroke-miterlimit="10"/>
-    <path id="window" d="M346 45 L434 45 C437.314 45 440 47.686 440 51 L440 159 C440 162.314 437.314 165 434 165 L346 165 C342.686 165 340 162.314 340 159 L340 51 C340 47.686 342.686 45 346 45 Z" fill="#bfe3f7" stroke="#2b2b2b" stroke-width="2.5" stroke-miterlimit="10"/>
+    <rect id="wall" x="0" y="0" width="480" height="360" fill="#efe6d2" stroke="#2b2b2b" stroke-width="2.5" stroke-miterlimit="10"/>
+    <rect id="floor" x="0" y="280" width="480" height="80" fill="#d2b48c" stroke="#2b2b2b" stroke-width="2.5" stroke-miterlimit="10"/>
+    <path id="window" d="M346 45 L434 45 C437.314 45 440 47.686 440 51 L440 159 C440 162.314 437.314 165 434 165 L346 165 C342.686 165 340 162.314 340 159 L340 51 C340 47.686 342.686 45 346 45 Z" fill="#e8e2c8" stroke="#2b2b2b" stroke-width="2.5" stroke-miterlimit="10"/>
     <line id="window-bar" x1="390" y1="45" x2="390" y2="165" fill="none" stroke="#2b2b2b" stroke-width="2.5" stroke-miterlimit="10"/>
-    <path id="sofa-back" d="M62 190 L318 190 C330.15 190 340 199.85 340 212 L340 288 C340 300.15 330.15 310 318 310 L62 310 C49.85 310 40 300.15 40 288 L40 212 C40 199.85 49.85 190 62 190 Z" fill="#0072b2" stroke="#2b2b2b" stroke-width="2.5" stroke-miterlimit="10"/>
-    <path id="torso" d="M168 150 L212 150 C221.941 150 230 158.059 230 168 L230 242 C230 251.941 221.941 260 212 260 L168 260 C158.059 260 150 251.941 150 242 L150 168 C150 158.059 158.059 150 168 150 Z" fill="#e69f00" stroke="#2b2b2b" stroke-width="2.5" stroke-miterlimit="10"/>
+    <path id="sofa-back" d="M62 190 L318 190 C330.15 190 340 199.85 340 212 L340 288 C340 300.15 330.15 310 318 310 L62 310 C49.85 310 40 300.15 40 288 L40 212 C40 199.85 49.85 190 62 190 Z" fill="#8c5a3c" stroke="#2b2b2b" stroke-width="2.5" stroke-miterlimit="10"/>
+    <path id="torso" d="M168 150 L212 150 C221.941 150 230 158.059 230 168 L230 242 C230 251.941 221.941 260 212 260 L168 260 C158.059 260 150 251.941 150 242 L150 168 C150 158.059 158.059 150 168 150 Z" fill="#7fb069" stroke="#2b2b2b" stroke-width="2.5" stroke-miterlimit="10"/>
     <ellipse id="head" cx="190" cy="117" rx="33" ry="37" fill="#e0ac82" stroke="#2b2b2b" stroke-width="2.5" stroke-miterlimit="10"/>
     <path id="hair" d="M152 118 C150 70 175 58 192 58 C215 58 232 72 228 118 C222 100 212 92 190 92 C170 92 158 100 152 118 Z" fill="#4a2f1b" stroke="#2b2b2b" stroke-width="2.5" stroke-linejoin="round"/>
-    <path id="legs" d="M154 250 L226 250 C233.732 250 240 256.268 240 264 L240 284 C240 291.732 233.732 298 226 298 L154 298 C146.268 298 140 291.732 140 284 L140 264 C140 256.268 146.268 250 154 250 Z" fill="#33527f" stroke="#2b2b2b" stroke-width="2.5" stroke-miterlimit="10"/>
-    <path id="arm-left" d="M141 165 L143 165 C150.18 165 156 170.82 156 178 L156 236 C156 243.18 150.18 249 143 249 L141 249 C133.82 249 128 243.18 128 236 L128 178 C128 170.82 133.82 165 141 165 Z" fill="#e69f00" stroke="#2b2b2b" stroke-width="2.5" stroke-miterlimit="10"/>
-    <path id="arm-right" d="M237 165 L239 165 C246.18 165 252 170.82 252 178 L252 236 C252 243.18 246.18 249 239 249 L237 249 C229.82 249 224 243.18 224 236 L224 178 C224 170.82 229.82 165 237 165 Z" fill="#e69f00" stroke="#2b2b2b" stroke-width="2.5" stroke-miterlimit="10"/>
+    <path id="legs" d="M154 250 L226 250 C233.732 250 240 256.268 240 264 L240 284 C240 291.732 233.732 298 226 298 L154 298 C146.268 298 140 291.732 140 284 L140 264 C140 256.268 146.268 250 154 250 Z" fill="#4a4a5e" stroke="#2b2b2b" stroke-width="2.5" stroke-miterlimit="10"/>
+    <path id="arm-left" d="M141 165 L143 165 C150.18 165 156 170.82 156 178 L156 236 C156 243.18 150.18 249 143 249 L141 249 C133.82 249 128 243.18 128 236 L128 178 C128 170.82 133.82 165 141 165 Z" fill="#7fb069" stroke="#2b2b2b" stroke-width="2.5" stroke-miterlimit="10"/>
+    <path id="arm-right" d="M237 165 L239 165 C246.18 165 252 170.82 252 178 L252 236 C252 243.18 246.18 249 239 249 L237 249 C229.82 249 224 243.18 224 236 L224 178 C224 170.82 229.82 165 237 165 Z" fill="#7fb069" stroke="#2b2b2b" stroke-width="2.5" stroke-miterlimit="10"/>
     <line id="mouth" x1="180" y1="136" x2="200" y2="136" fill="none" stroke="#2b2b2b" stroke-width="2.5" stroke-linecap="round" stroke-miterlimit="10"/>
     <path id="tired-eyes" d="M172 117 L184 113 M196 113 L208 117" fill="none" stroke="#2b2b2b" stroke-width="2.5" stroke-linecap="round" stroke-miterlimit="10"/>
   </g>

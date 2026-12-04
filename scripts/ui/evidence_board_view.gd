@@ -72,7 +72,16 @@ func _add_claim_row(id: String, lesson: LessonProfile, board: EvidenceBoard) -> 
 		b.set_meta("key", "rule_" + id)
 		b.pressed.connect(_on_rule_out.bind(id))
 		row.add_child(b)
+	if board.CONDITION_IDS.has(id) and lesson.has_feature("claims_conditions"):
+		var opened: bool = GameState.progress.conditions_opened.has(id)
+		var ob: Button = Button.new()
+		ob.text = "Card opened" if opened else "Open"
+		ob.set_meta("key", "open_" + id)
+		ob.pressed.connect(_on_open_card.bind(id))
+		row.add_child(ob)
 	_root.add_child(row)
+	if board.CONDITION_IDS.has(id) and GameState.progress.conditions_opened.has(id):
+		_add_note("This card is open. Its detail pages arrive with the comparison view in a later build.")
 
 
 func _add_sort_rows(board: EvidenceBoard) -> void:
@@ -123,6 +132,14 @@ func _on_move(id: String, higher: bool) -> void:
 		GameState.board.move_higher(id)
 	else:
 		GameState.board.move_lower(id)
+	if GameState.board.is_sort_correct():
+		GameState.progress.mark_sort_done()
+	rebuild()
+
+
+func _on_open_card(id: String) -> void:
+	_focus_key = "open_" + id
+	GameState.progress.mark_condition_opened(id)
 	rebuild()
 
 

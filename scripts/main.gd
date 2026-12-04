@@ -5,4 +5,4 @@ extends Control
 func _ready() -> void:
 	var shell: CaseShell = CaseShell.new()
 	add_child(shell)
-	print("elyse: boot ok lesson=%s" % GameState.lesson.current_id)
+	print("elyse: boot ok lesson=%s case=%s" % [GameState.lesson.current_id, "open" if bool(GameState.gate()["open"]) else "locked"])

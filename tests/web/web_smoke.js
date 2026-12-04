@@ -46,6 +46,15 @@ async function boot(browser, query) {
 	s = await boot(browser, 'lesson=bogus&mode=weird');
 	check(s.logs.some(l => l.includes('elyse: boot ok lesson=1_2')), 'bad class settings fall back to 1.2');
 	await s.ctx.close();
+	// The diagnosis safeguard: at 2.7 and in the sandbox, no code and a wrong code both leave Elyse's results locked.
+	for (const [q, label] of [['lesson=2_7', 'lesson=2_7 with no release code'], ['lesson=2_7&release=WrongCodeWrongCode12', 'lesson=2_7 with a wrong release code'],
+			['lesson=sandbox', 'lesson=sandbox with no release code'], ['lesson=3_5&mode=projection&release=WrongCodeWrongCode12', 'projection with a wrong release code'],
+			['lesson=2_7&release=not%20valid!', 'a malformed release value']]) {
+		s = await boot(browser, q);
+		check(s.logs.some(l => l.includes('elyse: boot ok') && l.includes('case=locked')), label + ': case is locked');
+		check(s.errors.length === 0, label + ': no errors');
+		await s.ctx.close();
+	}
 	await browser.close();
 	console.log(failures === 0 ? 'ALL BROWSER CHECKS PASSED' : failures + ' BROWSER CHECK(S) FAILED');
 	process.exit(failures === 0 ? 0 : 1);

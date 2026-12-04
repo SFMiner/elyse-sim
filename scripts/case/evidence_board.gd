@@ -4,6 +4,9 @@ extends RefCounted
 
 enum Status { OPEN, SUPPORTED, RULED_OUT }
 
+## The four possible-condition cards that appear at Lesson 2.2.
+const CONDITION_IDS: Array[String] = ["diabetes", "anemia", "pancreas", "asthma"]
+
 var claim_status: Dictionary = {}
 var _claim_defs: Dictionary = {}
 var _doctor_rule_outs: Array[String] = []

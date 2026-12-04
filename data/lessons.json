@@ -14,13 +14,15 @@
 		{"id": "3_2", "label": "Lesson 3.2", "adds": ["mitochondrion", "atom_view"]},
 		{"id": "3_3", "label": "Lesson 3.3", "adds": ["protein_repair"]},
 		{"id": "3_4", "label": "Lesson 3.4", "adds": ["doctor_message_3_4", "athlete_profile"]},
-		{"id": "3_5", "label": "Lesson 3.5", "adds": ["limiting_factor"]}
+		{"id": "3_5", "label": "Lesson 3.5", "adds": ["limiting_factor"]},
+		{"id": "sandbox", "label": "Sandbox", "adds": []}
 	],
 	"hint_tiers": ["green", "blue", "purple"],
 	"query_keys": {
 		"lesson": {"kind": "choice"},
 		"mode": {"kind": "choice", "values": ["normal", "projection"]},
 		"ext": {"kind": "flag"},
-		"hint": {"kind": "choice", "values": ["green", "blue", "purple"]}
+		"hint": {"kind": "choice", "values": ["green", "blue", "purple"]},
+		"release": {"kind": "choice"}
 	}
 }

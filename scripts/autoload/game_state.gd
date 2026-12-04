@@ -8,6 +8,8 @@ var patient: PatientProfile
 var board: EvidenceBoard
 var journal: Journal
 var messages: DoctorMessages
+var progress: ProgressStore
+var release: Dictionary = {}
 
 
 func _ready() -> void:
@@ -19,11 +21,23 @@ func _ready() -> void:
 	journal = Journal.new()
 	journal.generate(patient.journal_seed())
 	messages = DoctorMessages.load_from()
+	progress = ProgressStore.new()
+	release = CaseGate.load_release()
 	var env_id: String = LessonProfile.env_lesson(SkHost.is_web())
 	if env_id != "":
 		lesson.set_lesson(env_id)
 	lesson.apply_query(SkHost.query_string())
 	board.apply_doctor_messages(lesson)
+
+
+## The gate for Elyse's results, worked out fresh each time it is asked.
+func gate() -> Dictionary:
+	return CaseGate.evaluate(lesson, lesson.release_code, progress, release)
+
+
+## Called by the 2.4 comparison view (a later phase) after each "Run standard test".
+func record_compare_run(profile_id: String) -> void:
+	progress.mark_compare_run(profile_id)
 
 
 func set_lesson(id: String) -> void:

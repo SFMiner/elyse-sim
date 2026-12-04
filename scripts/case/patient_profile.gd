@@ -40,31 +40,32 @@ func journal_seed() -> int:
 	return int(_public.get("journal_seed", 1))
 
 
-func _unlocked(lesson: LessonProfile) -> bool:
-	return lesson.has_feature(String(_locked.get("unlock_feature", "lab_report")))
+## Every accessor takes the CaseGate result, so the locked block is unreachable in code, not just hidden in the UI.
+func _unlocked(lesson: LessonProfile, gate: Dictionary) -> bool:
+	return bool(gate.get("open", false)) and lesson.has_feature(String(_locked.get("unlock_feature", "lab_report")))
 
 
-## Lab Report values, or {} before Lesson 2.7.
-func lab_report(lesson: LessonProfile) -> Dictionary:
-	if not _unlocked(lesson):
+## Lab Report values, or {} while the gate is shut.
+func lab_report(lesson: LessonProfile, gate: Dictionary) -> Dictionary:
+	if not _unlocked(lesson, gate):
 		return {}
 	return (_locked.get("lab_report", {}) as Dictionary).duplicate(true)
 
 
 ## Which condition profile an Elyse-bound view runs. Neutral until the player commits at 2.7 or later.
-func view_profile(lesson: LessonProfile) -> String:
-	if _unlocked(lesson) and diagnosis_committed:
+func view_profile(lesson: LessonProfile, gate: Dictionary) -> String:
+	if _unlocked(lesson, gate) and diagnosis_committed:
 		return String(_locked.get("profile", "healthy"))
 	return "healthy"
 
 
-func can_show_membrane_view(lesson: LessonProfile) -> bool:
-	return _unlocked(lesson) and diagnosis_committed
+func can_show_membrane_view(lesson: LessonProfile, gate: Dictionary) -> bool:
+	return _unlocked(lesson, gate) and diagnosis_committed
 
 
 ## The player commits to a diagnosis (a condition id). Only possible once the Lab Report is open.
-func commit_diagnosis(lesson: LessonProfile, choice: String) -> bool:
-	if not _unlocked(lesson) or choice == "":
+func commit_diagnosis(lesson: LessonProfile, gate: Dictionary, choice: String) -> bool:
+	if not _unlocked(lesson, gate) or choice == "":
 		return false
 	diagnosis_committed = true
 	return true

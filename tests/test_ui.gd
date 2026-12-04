@@ -1,7 +1,7 @@
 extends SceneTree
 ## Boots Main.tscn and drives the 1.3 evidence sort by keyboard-reachable buttons only.
 
-const EXPECTED_CHECKS: int = 13
+const EXPECTED_CHECKS: int = 17
 var _pass: int = 0
 var _fail: int = 0
 
@@ -26,6 +26,7 @@ func _buttons(node: Node, text: String) -> Array[Button]:
 func _init() -> void:
 	await process_frame
 	var gs: Node = root.get_node("GameState")
+	gs.progress = ProgressStore.new("")  # keep tests out of the real user://progress.json
 	var scene: PackedScene = load("res://Main.tscn")
 	var main: Node = scene.instantiate()
 	root.size = Vector2i(1180, 500)
@@ -97,6 +98,26 @@ func _init() -> void:
 	await process_frame
 	await process_frame
 	_check(_all_text(main).find("Dr. Walker") >= 0 or _all_text(main).find("From: Dr. Walker") >= 0, "2.2 doctor message shown")
+	var opens: Array[Button] = _buttons(main, "Open")
+	_check(opens.size() == 4, "four Open buttons on the condition cards at 2.2")
+	for ob: Button in opens:
+		ob.pressed.emit()
+	await process_frame
+	await process_frame
+	_check(gs.progress.conditions_opened.size() == 4, "Open buttons record progress")
+	gs.set_lesson("2_7")
+	await process_frame
+	await process_frame
+	var lab_text: String = (lab.get_child(0) as Label).text
+	_check(lab_text.contains("released by your teacher") and not lab_text.to_lower().contains("diabetes"), "lab report locked at 2.7 without a release code")
+	var fixture: String = "UiFixtureCode123456"
+	gs.release = {"algo": "sha256", "prefix": "x|", "hash": ("x|" + fixture).sha256_text()}
+	gs.lesson.release_code = fixture
+	gs.lesson.projection = true
+	gs.set_lesson("2_7")
+	await process_frame
+	await process_frame
+	_check((lab.get_child(0) as Label).text.contains("Lab Report is open"), "lab report opens with the code plus projection mode")
 	print("ui tests: %d passed, %d failed (expected total %d)" % [_pass, _fail, EXPECTED_CHECKS])
 	quit(1 if (_fail > 0 or _pass != EXPECTED_CHECKS) else 0)
 

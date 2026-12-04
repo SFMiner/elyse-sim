@@ -2,6 +2,8 @@ extends SceneTree
 ## Case logic: lesson gating, diagnosis hiding, evidence sort, journal, doctor messages, class settings.
 
 const EXPECTED_CHECKS: int = 79
+## An open gate result: proves the lesson rule still blocks on its own.
+const OPEN: Dictionary = {"open": true, "reason": "ok", "missing": []}
 var _pass: int = 0
 var _fail: int = 0
 
@@ -43,21 +45,21 @@ func _init() -> void:
 	for id: String in ["1_2", "1_3", "2_1", "2_2", "2_3", "2_4", "2_5", "2_6"]:
 		var l: LessonProfile = _lesson(id)
 		var p: PatientProfile = PatientProfile.load_from()
-		_check(p.lab_report(l).is_empty(), "lab report empty at " + id)
-		_check(p.view_profile(l) == "healthy", "neutral view profile at " + id)
+		_check(p.lab_report(l, OPEN).is_empty(), "lab report empty at " + id)
+		_check(p.view_profile(l, OPEN) == "healthy", "neutral view profile at " + id)
 		_check(not _contains_secret(p.identity()) and not _contains_secret(p.evidence_items()), "no secret in public data at " + id)
-		_check(not p.commit_diagnosis(l, "diabetes"), "cannot commit before 2.7 at " + id)
-		_check(not p.can_show_membrane_view(l), "no membrane view at " + id)
+		_check(not p.commit_diagnosis(l, OPEN, "diabetes"), "cannot commit before 2.7 at " + id)
+		_check(not p.can_show_membrane_view(l, OPEN), "no membrane view at " + id)
 	var l7: LessonProfile = _lesson("2_7")
 	var p7: PatientProfile = PatientProfile.load_from()
-	_check(not p7.lab_report(l7).is_empty() and int(p7.lab_report(l7)["glucose_cells"]) == 19, "lab report at 2.7")
-	_check(p7.view_profile(l7) == "healthy" and not p7.can_show_membrane_view(l7), "still neutral before commit")
-	_check(p7.commit_diagnosis(l7, "diabetes"), "commit at 2.7")
-	_check(p7.view_profile(l7) == "diabetes" and p7.can_show_membrane_view(l7), "membrane view after commit")
+	_check(not p7.lab_report(l7, OPEN).is_empty() and int(p7.lab_report(l7, OPEN)["glucose_cells"]) == 19, "lab report at 2.7")
+	_check(p7.view_profile(l7, OPEN) == "healthy" and not p7.can_show_membrane_view(l7, OPEN), "still neutral before commit")
+	_check(p7.commit_diagnosis(l7, OPEN, "diabetes"), "commit at 2.7")
+	_check(p7.view_profile(l7, OPEN) == "diabetes" and p7.can_show_membrane_view(l7, OPEN), "membrane view after commit")
 	_check(p7.is_correct("diabetes") and not p7.is_correct("anemia"), "diagnosis check")
 	var pc: PatientProfile = PatientProfile.load_from()
 	pc.diagnosis_committed = true
-	_check(not pc.can_show_membrane_view(_lesson("2_6")), "committed flag alone is not enough")
+	_check(not pc.can_show_membrane_view(_lesson("2_6"), OPEN), "committed flag alone is not enough")
 	# --- evidence sort
 	var b: EvidenceBoard = EvidenceBoard.new()
 	b.load_claims()
