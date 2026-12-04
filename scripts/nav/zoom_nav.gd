@@ -6,9 +6,9 @@ extends RefCounted
 ## neutral healthy profile until Elyse's results are released and committed. A condition profile is drawn only
 ## in a view flagged hypothetical, and that view is labelled.
 
-const TARGETS: Array[String] = ["body", "digestive", "respiratory", "circulatory", "villus", "alveolus", "membrane", "tissue_cell"]
+const TARGETS: Array[String] = ["body", "compare", "digestive", "respiratory", "circulatory", "villus", "alveolus", "membrane", "tissue_cell"]
 const NAMES: Dictionary = {
-	"body": "Body", "digestive": "Digestive system", "respiratory": "Respiratory system", "circulatory": "Circulatory system",
+	"body": "Body", "compare": "Compare", "digestive": "Digestive system", "respiratory": "Respiratory system", "circulatory": "Circulatory system",
 	"villus": "Villus", "alveolus": "Alveolus", "membrane": "Cell membrane", "tissue_cell": "Tissue cells",
 }
 const TISSUE_TARGETS: Array[String] = ["villus", "alveolus", "membrane", "tissue_cell"]
@@ -32,9 +32,12 @@ func breadcrumb() -> String:
 func zoom_to(target: String, lesson: LessonProfile) -> bool:
 	if not TARGETS.has(target) or target == "body":
 		return false
-	if TISSUE_TARGETS.has(target) and not lesson.has_feature("tissue_gates"):
+	if target == "compare":
+		if not lesson.has_feature("standard_test"):
+			return false
+	elif TISSUE_TARGETS.has(target) and not lesson.has_feature("tissue_gates"):
 		return false
-	if not TISSUE_TARGETS.has(target) and not lesson.has_feature("organ_tooltips"):
+	elif not TISSUE_TARGETS.has(target) and not lesson.has_feature("organ_tooltips"):
 		return false
 	if current() == target:
 		return true

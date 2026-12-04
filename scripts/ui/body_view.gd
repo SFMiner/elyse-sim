@@ -8,6 +8,8 @@ extends VBoxContainer
 
 const SEED: int = 11
 const MODULE_ORDER: Array[String] = ["digestive", "respiratory", "circulatory"]
+## Where a lab number comes from, until the bottleneck view picks the exact segment.
+const NUMBER_TARGETS: Dictionary = {"glucose_cells": "digestive", "aa_cells": "digestive", "o2_cells": "circulatory", "o2_breath": "respiratory"}
 const TISSUE_BUTTONS: Array[Array] = [["villus", "Villus gate"], ["alveolus", "Alveolus gate"], ["membrane", "Membrane gate"], ["tissue_cell", "Tissue cells"]]
 
 var nav: ZoomNav = ZoomNav.new()
@@ -15,12 +17,15 @@ var entry: Dictionary = {"mode": "elyse"}
 var resolved: Dictionary = {}
 var gate_view: TissueGateView = null
 var cell_view: TissueCellView = null
+var compare: CompareModel = CompareModel.new()
+var compare_panel: EvidencePanel = null
 
 var _adapters: Dictionary = {}
 var _holder: Control = null
 var _crumb: Label = null
 var _back: Button = null
 var _bar: HBoxContainer = null
+var _compare_entry_active: bool = false
 
 
 func _ready() -> void:
@@ -40,6 +45,8 @@ func rebuild() -> void:
 	_adapters.clear()
 	gate_view = null
 	cell_view = null
+	compare_panel = null
+	_compare_entry_active = false
 	nav.reset()
 	var lesson: LessonProfile = GameState.lesson
 	var modules: bool = lesson.has_feature("organ_tooltips")
@@ -67,15 +74,12 @@ func rebuild() -> void:
 	add_child(_holder)
 	var built: Array[String] = []
 	if modules:
-		var snap: Dictionary = TrialRunner.new().run_standard_test(String(resolved["profile"]), SEED)
 		for id: String in MODULE_ORDER:
 			var ad: ModuleAdapter = _make(id)
 			ad.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 			ad.visible = false
 			ad.zoom_requested.connect(zoom)
 			_holder.add_child(ad)
-			ad.set_view_options({"hypothetical": bool(resolved["hypothetical"])})
-			ad.bind_snapshot(snap)
 			_adapters[id] = ad
 			built.append(id)
 			picks.add_child(_pick_button(id.capitalize(), id))
@@ -91,6 +95,15 @@ func rebuild() -> void:
 		_holder.add_child(cell_view)
 		for pair: Array in TISSUE_BUTTONS:
 			picks.add_child(_pick_button(String(pair[1]), String(pair[0])))
+	if lesson.has_feature("standard_test"):
+		compare_panel = EvidencePanel.new(compare)
+		compare_panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		compare_panel.visible = false
+		compare_panel.run_finished.connect(GameState.record_compare_run)
+		compare_panel.number_pressed.connect(_on_number)
+		_holder.add_child(compare_panel)
+		picks.add_child(_pick_button("Compare", "compare"))
+	_bind_all()
 	_show_current()
 	print("elyse: body ok modules=%s tissue=%s" % [",".join(PackedStringArray(built)) if not built.is_empty() else "none", "yes" if tissue else "no"])
 
@@ -120,18 +133,52 @@ func _membrane_variant() -> bool:
 		and GameState.patient.can_show_membrane_view(GameState.lesson, GameState.gate())
 
 
+## Draws the resolved profile on every module and the membrane variant.
+func _bind_all() -> void:
+	resolved = ZoomNav.resolve(entry, GameState.patient, GameState.lesson, GameState.gate())
+	var snap: Dictionary = CompareModel.runner().run_standard_test(String(resolved["profile"]), SEED)
+	for id: String in _adapters:
+		var ad: ModuleAdapter = _adapters[id] as ModuleAdapter
+		ad.set_view_options({"hypothetical": bool(resolved["hypothetical"])})
+		ad.bind_snapshot(snap)
+	if gate_view != null:
+		gate_view.elyse_variant = _membrane_variant()
+
+
+## A lab number was pressed in Compare: open where it comes from, drawn with THAT test's profile and labelled hypothetical.
+func _on_number(measure: String, profile_id: String) -> void:
+	var target: String = String(NUMBER_TARGETS.get(measure, "digestive"))
+	_compare_entry_active = true
+	entry = {"mode": "hypothetical", "profile": profile_id}
+	_bind_all()
+	if nav.jump_to("compare", GameState.lesson):
+		nav.zoom_to(target, GameState.lesson)
+	_show_current()
+
+
+## Back in the body views, Elyse-bound drawing returns (the what-if entry from Compare ends).
+func _clear_compare_entry() -> void:
+	if _compare_entry_active:
+		_compare_entry_active = false
+		entry = {"mode": "elyse"}
+		_bind_all()
+
+
 func zoom(target: String) -> void:
 	if nav.zoom_to(target, GameState.lesson):
 		_show_current()
 
 
 func jump(target: String) -> void:
+	_clear_compare_entry()
 	if nav.jump_to(target, GameState.lesson):
 		_show_current()
 
 
 func go_back() -> void:
 	if nav.back():
+		if ["body", "compare"].has(nav.current()):
+			_clear_compare_entry()
 		_show_current()
 
 
@@ -145,6 +192,8 @@ func _show_current() -> void:
 			gate_view.set_gate(cur)
 	if cell_view != null:
 		cell_view.visible = (cur == "tissue_cell")
+	if compare_panel != null:
+		compare_panel.visible = (cur == "compare")
 	_crumb.text = nav.breadcrumb()
 	_back.disabled = not nav.can_go_back()
 	# "body" itself shows the first available view so the tab is never empty

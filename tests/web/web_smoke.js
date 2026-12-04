@@ -56,6 +56,11 @@ async function boot(browser, query) {
 	await s.page.waitForTimeout(500);
 	check((await s.page.evaluate(() => window.leaveCount)) === leaves22 + 1, 'lesson 2.2: Escape sends exactly one sims:leave-game');
 	await s.ctx.close();
+	// Lesson 2.4: the Compare section (EvidencePanel and its model) parses and builds in the lean web template.
+	s = await boot(browser, 'lesson=2_4');
+	check(s.logs.some(l => l.includes('elyse: body ok modules=digestive,respiratory,circulatory')), 'lesson 2.4: body views and the Compare section built');
+	check(s.errors.length === 0 && !s.logs.some(l => l.includes('SCRIPT ERROR')), 'lesson 2.4: no console error or SCRIPT ERROR' + (s.errors.length ? ': ' + s.errors.join(' | ') : ''));
+	await s.ctx.close();
 	// Lesson 2.1: tissue views only, no anatomy modules yet.
 	s = await boot(browser, 'lesson=2_1');
 	check(s.logs.some(l => l.includes('elyse: body ok modules=none tissue=yes')), 'lesson 2.1: tissue gates and cells only');

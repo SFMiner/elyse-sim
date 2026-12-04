@@ -17,7 +17,7 @@ Godot 4.7.2 web sim for the Amplify Metabolism unit. Design: `Elyse_GDD_v0.2.md`
 - [x] Art: placeholders in `assets/placeholder/`, `ArtLib`, release check, `docs/STYLE.md`, `ORGAN_ART_SPEC.md`, `ART_CREDITS.md`
 - [x] Art: Elyse home-illustration pilot and molecule set (VectorCraft), molecule colours reserved
 - [x] 1d Diagnosis safeguard: teacher release code plus earned progress (`CaseGate`, `ProgressStore`, `tests/test_gate.gd`, `docs/RELEASE_CODE.md`)
-- [ ] 1d follow-up: earned-progress test through the real 2.4 comparison view (the view arrives in a later phase)
+- [x] 1d follow-up: earned-progress test through the real 2.4 comparison view (`tests/test_compare.gd`)
 - [x] 2.0 Windowed playthrough of the three Journey modules on 4.7.2 (`docs/REUSE_AUDIT.md` addendum)
 - [x] 2.1 Digestive module: adapter, seeded token, Body tab from Lesson 2.2 (`tests/test_adapters.gd`, `docs/IMPORT_NOTES.md`)
 - [x] 2.2 Respiratory module and adapter (seeded gas replay, reserved gas colours)
@@ -25,7 +25,7 @@ Godot 4.7.2 web sim for the Amplify Metabolism unit. Design: `Elyse_GDD_v0.2.md`
 - [x] 2.4 Tissue gates (villus, alveolus, membrane), three tissue cells, ZoomNav router, Body tab (`tests/test_gates.gd`)
 - [x] Phase 2 milestone: all of the above, tests at expected totals
 - [x] 3.1 Carried-over fixes: respiratory dotted outline, membrane caption, above-tolerance test (`PLAN_PHASE3.md`)
-- [ ] 3.2 EvidencePanel and the 2.4 comparison view
+- [x] 3.2 EvidencePanel and the 2.4 comparison view in the Body tab (`tests/test_compare.gd`)
 - [ ] 3.3 Bottleneck view and condition overlays
 - [ ] 3.4 Guess the profile (2.6)
 - [ ] 3.5 Lab Report release, rule-out grid, commit diagnosis (2.7)
@@ -37,7 +37,7 @@ Godot 4.7.2 web sim for the Amplify Metabolism unit. Design: `Elyse_GDD_v0.2.md`
 
 ## Known limits
 - A student can edit the page address (`lesson=2_7`) to skip ahead. That is fine by design, for everything except Elyse's results, which also need the teacher's release code (`release=`) and, unless projection mode is on, earned progress.
-- Until the 2.4 comparison view is built, the "Run standard test for each profile" step cannot be earned, so only projection mode plus the right code opens the results. That is expected, not a bug.
+- The "Run standard test for each profile" step is earned in the Body tab's Compare section from Lesson 2.4; before that only projection mode plus the right code opens the results.
 - The release hash (`data/release.json`) and `data/case_elyse.json` ship readable inside the `.pck`. The gate stops guessing and casual skipping, not a determined reverse-engineer. The code is also visible to anyone with the hidden teachers-form address or a link that carries it.
 - A wrong or missing code gives the same locked message, so a guess learns nothing.
 - Organ art under `assets/placeholder/` (when added) is a placeholder and must not ship to students.
