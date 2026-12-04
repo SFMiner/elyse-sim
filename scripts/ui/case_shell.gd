@@ -4,6 +4,9 @@ extends VBoxContainer
 
 var _exit_button: Button
 var _lesson_label: Label = null
+var _tabs: TabContainer = null
+var _body: BodyView = null
+var _activity: ActivityTab = null
 
 
 func _ready() -> void:
@@ -33,13 +36,31 @@ func _ready() -> void:
 	var body: BodyView = BodyView.new()
 	body.name = "Body"
 	tabs.add_child(body)
+	var activity: ActivityTab = ActivityTab.new()
+	activity.name = "RestJog"   # a node name cannot hold a slash; the tab title below can
+	tabs.add_child(activity)
+	tabs.set_tab_title(activity.get_index(), "Rest / Jog")
+	_activity = activity
 	add_child(tabs)
+	_tabs = tabs
+	_body = body
+	GameState.view_requested.connect(_on_view_requested)
 	_exit_button = Button.new()
 	_exit_button.text = "Leave game (Esc)"
 	_exit_button.pressed.connect(SkHost.leave_game)
 	add_child(_exit_button)
 	_lesson_label = lesson_label
 	GameState.lesson_changed.connect(_on_lesson_changed)
+
+
+func _on_view_requested(target: String) -> void:
+	if _tabs == null or _body == null:
+		return
+	if target == "activity" and _activity != null:
+		_tabs.current_tab = _activity.get_index()
+	else:
+		_tabs.current_tab = _body.get_index()
+		_body.jump(target)
 
 
 func _on_lesson_changed() -> void:

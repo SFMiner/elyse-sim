@@ -42,6 +42,8 @@ func rebuild() -> void:
 			_add_note("Sorted. A month of daily records is stronger than one night or one meal.")
 	for m: Variant in GameState.messages.unlocked(lesson, GameState.gate()):
 		_add_message(m)
+	if lesson.has_feature("rest_jog"):
+		_add_activity_button()
 	_restore_focus()
 
 
@@ -50,6 +52,16 @@ func _add_heading(text: String) -> void:
 	l.text = text
 	l.add_theme_font_size_override("font_size", 18)
 	_root.add_child(l)
+
+
+## The Patient side's entry to Rest / Jog (GDD Scale 1): jumps to the Rest / Jog tab.
+func _add_activity_button() -> void:
+	var b: Button = Button.new()
+	b.text = "Rest / Jog: see Elyse's heart and breath"
+	b.custom_minimum_size = Vector2(0, 44)
+	b.set_meta("key", "open_activity")
+	b.pressed.connect(func() -> void: GameState.view_requested.emit("activity"))
+	_root.add_child(b)
 
 
 func _add_note(text: String) -> void:

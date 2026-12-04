@@ -4,6 +4,7 @@ extends Control
 ## made inside it. Carbon dioxide and water are drawn only inside the cell, never as something coming in.
 
 const LABEL_FONT: int = 14
+const SWITCH_HEIGHT: float = 44.0
 const MOLECULES: Array[String] = ["glucose", "oxygen", "amino_acid"]
 const MOLECULE_NAMES: Dictionary = {"glucose": "Glucose", "oxygen": "Oxygen", "amino_acid": "Amino acids"}
 
@@ -13,6 +14,12 @@ var _panels: Array[_CellPanel] = []
 var _note: Label = null
 var _detail: Label = null
 var _buttons: Array[Button] = []
+var _columns: Dictionary = {}
+var _panel_by_id: Dictionary = {}
+var _switches: Dictionary = {}
+var _switch_status: Dictionary = {}
+var _inputs: Dictionary = {}
+var switches_enabled: bool = false
 
 
 func _init() -> void:
@@ -40,6 +47,8 @@ func _init() -> void:
 		b.pressed.connect(show_detail.bind(String(c["id"])))
 		col.add_child(b)
 		row.add_child(col)
+		_columns[String(c["id"])] = col
+		_panel_by_id[String(c["id"])] = p
 		_panels.append(p)
 		_buttons.append(b)
 	_detail = Label.new()
@@ -66,7 +75,75 @@ func focus_targets() -> Array[Control]:
 	var out: Array[Control] = []
 	for b: Button in _buttons:
 		out.append(b)
+	for cell_id: String in _switches:
+		for input_id: String in CellInputs.INPUTS:
+			out.append((_switches[cell_id] as Dictionary)[input_id] as Control)
 	return out
+
+
+## Lesson 3.1: one on/off switch per input on every cell. Glucose or oxygen off stops energy release (and so the
+## carbon dioxide and water it makes); amino acids off changes nothing about energy release. Built once.
+func enable_switches() -> void:
+	if switches_enabled:
+		return
+	switches_enabled = true
+	for c: Dictionary in rules.cells:
+		var cid: String = String(c["id"])
+		_inputs[cid] = CellInputs.all_on()
+		var row: HBoxContainer = HBoxContainer.new()
+		row.add_theme_constant_override("separation", 4)
+		var group: Dictionary = {}
+		for input_id: String in CellInputs.INPUTS:
+			var b: Button = Button.new()
+			b.toggle_mode = true
+			b.button_pressed = true
+			b.custom_minimum_size = Vector2(60, SWITCH_HEIGHT)
+			b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			b.set_meta("key", "switch_%s_%s" % [cid, input_id])
+			b.pressed.connect(_on_switch.bind(cid, input_id))
+			row.add_child(b)
+			group[input_id] = b
+		_switches[cid] = group
+		(_columns[cid] as VBoxContainer).add_child(row)
+		var st: Label = Label.new()
+		st.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		st.add_theme_font_size_override("font_size", 13)
+		st.custom_minimum_size = Vector2(0, 34)
+		(_columns[cid] as VBoxContainer).add_child(st)
+		_switch_status[cid] = st
+		_refresh_switches(cid)
+		(_panel_by_id[cid] as Control).custom_minimum_size = Vector2(200, 186)
+
+
+func switch_button(cell_id: String, input_id: String) -> Button:
+	return (_switches[cell_id] as Dictionary)[input_id] as Button
+
+
+func switch_status(cell_id: String) -> Label:
+	return _switch_status[cell_id] as Label
+
+
+func inputs_of(cell_id: String) -> Dictionary:
+	return (_inputs[cell_id] as Dictionary).duplicate()
+
+
+func _on_switch(cell_id: String, input_id: String) -> void:
+	var inputs: Dictionary = _inputs[cell_id]
+	inputs[input_id] = (switch_button(cell_id, input_id)).button_pressed
+	print("elyse: cell switch %s %s %s" % [cell_id, input_id, "on" if bool(inputs[input_id]) else "off"])
+	_refresh_switches(cell_id)
+
+
+func _refresh_switches(cell_id: String) -> void:
+	var inputs: Dictionary = _inputs[cell_id]
+	for input_id: String in CellInputs.INPUTS:
+		var b: Button = switch_button(cell_id, input_id)
+		b.button_pressed = bool(inputs[input_id])
+		b.text = "%s: %s" % [CellInputs.NAMES[input_id], "on" if bool(inputs[input_id]) else "off"]
+	(_switch_status[cell_id] as Label).text = CellInputs.energy_text(inputs)
+	var p: _CellPanel = _panel_by_id[cell_id] as _CellPanel
+	p.inputs = inputs.duplicate()
+	p.queue_redraw()
 
 
 ## One cell: a rounded body, the three demand bars with words, and the molecules made inside.
@@ -74,6 +151,7 @@ class _CellPanel extends Control:
 	var cell: Dictionary = {}
 	var rules: TissueRules = null
 	var textures: Dictionary = {}
+	var inputs: Dictionary = {}   # empty until the Lesson 3.1 switches are on
 
 	func _draw() -> void:
 		var font: Font = ThemeDB.fallback_font
@@ -83,6 +161,7 @@ class _CellPanel extends Control:
 		draw_rect(Rect2(2, 2, w - 4, h - 4), Color("#2B2B2B"), false, 2.5)
 		draw_string(font, Vector2(10, 22), String(cell["name"]), HORIZONTAL_ALIGNMENT_LEFT, w - 16, 16, Color("#1B1B1B"))
 		var y: float = 44.0
+		var step: float = 26.0 if inputs.is_empty() else 24.0   # a little tighter when the switches add a row
 		var demand: Dictionary = cell["demand"]
 		for mid: String in TissueCellView.MOLECULES:
 			var level: int = int(demand[mid])
@@ -94,11 +173,24 @@ class _CellPanel extends Control:
 				else:
 					draw_rect(r, Color("#2B2B2B"), false, 1.5)
 			draw_string(font, Vector2(104.0 + 22.0 * 3.0 + 6.0, y + 12.0), String(rules.demand_words[level]), HORIZONTAL_ALIGNMENT_LEFT, -1, TissueCellView.LABEL_FONT, Color("#1B1B1B"))
-			y += 26.0
-		draw_string(font, Vector2(10, y + 18.0), "Made inside:", HORIZONTAL_ALIGNMENT_LEFT, -1, TissueCellView.LABEL_FONT, Color("#1B1B1B"))
-		var x: float = 10.0
-		for mid2: String in ["carbon_dioxide", "water"]:
-			var tex: Texture2D = textures[mid2]
-			var ts: Vector2 = tex.get_size() * 0.5
-			draw_texture_rect(tex, Rect2(x, y + 26.0, ts.x, ts.y), false)
-			x += ts.x + 10.0
+			y += step
+		var releasing: bool = inputs.is_empty() or CellInputs.energy_release(inputs)
+		if not inputs.is_empty():
+			# energy release: a glow bar that is full or empty, and the word, so colour is never the only cue
+			draw_string(font, Vector2(10, y + 14.0), "Energy release", HORIZONTAL_ALIGNMENT_LEFT, 100, TissueCellView.LABEL_FONT, Color("#1B1B1B"))
+			var glow: Rect2 = Rect2(116.0, y + 2.0, 60.0, 14.0)
+			draw_rect(glow, Color("#2B2B2B"), false, 1.5)
+			if releasing:
+				draw_rect(glow.grow(-2.0), Color("#2B2B2B"))
+			draw_string(font, Vector2(glow.end.x + 6.0, y + 14.0), "yes" if releasing else "none", HORIZONTAL_ALIGNMENT_LEFT, -1, TissueCellView.LABEL_FONT, Color("#1B1B1B"))
+			y += 20.0
+		if releasing:
+			draw_string(font, Vector2(10, y + 18.0), "Made inside:", HORIZONTAL_ALIGNMENT_LEFT, -1, TissueCellView.LABEL_FONT, Color("#1B1B1B"))
+			var x: float = 10.0
+			for mid2: String in ["carbon_dioxide", "water"]:
+				var tex: Texture2D = textures[mid2]
+				var ts: Vector2 = tex.get_size() * 0.5
+				draw_texture_rect(tex, Rect2(x, y + (26.0 if inputs.is_empty() else 22.0), ts.x, ts.y), false)
+				x += ts.x + 10.0
+		else:
+			draw_string(font, Vector2(10, y + 18.0), "Nothing is made inside.", HORIZONTAL_ALIGNMENT_LEFT, w - 16, TissueCellView.LABEL_FONT, Color("#1B1B1B"))

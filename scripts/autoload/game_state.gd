@@ -3,6 +3,8 @@ extends Node
 
 signal lesson_changed
 signal diagnosis_changed
+## A case-file view asks the shell to open another tab's view (the Patient side's Rest / Jog button).
+signal view_requested(target: String)
 
 var lesson: LessonProfile
 var patient: PatientProfile

@@ -83,6 +83,28 @@ async function boot(browser, query) {
 	check(s.logs.some(l => l.includes('elyse: body ok modules=none tissue=yes')), 'lesson 2.1: tissue gates and cells only');
 	check(s.errors.length === 0 && !s.logs.some(l => l.includes('SCRIPT ERROR')), 'lesson 2.1: no console error or SCRIPT ERROR' + (s.errors.length ? ': ' + s.errors.join(' | ') : ''));
 	await s.ctx.close();
+	// Lesson 3.1: the Rest / Jog tab and the cell switches build and work in the lean web template.
+	s = await boot(browser, 'lesson=3_1');
+	check(s.logs.some(l => l.includes('elyse: chapter3 ok activity=yes')) && s.logs.some(l => l.includes('elyse: chapter3 ok switches=yes')), 'lesson 3.1: the Rest / Jog tab and the cell switches are built');
+	await s.page.click('#game', { position: { x: 450, y: 51 } });
+	await s.page.waitForTimeout(600);
+	await s.page.click('#game', { position: { x: 245, y: 136 } });
+	await s.page.waitForTimeout(600);
+	await (await s.page.$('#game')).screenshot({ path: `${shots}/web-elyse-3_1-jog.png` });
+	await s.page.click('#game', { position: { x: 358, y: 51 } });
+	await s.page.waitForTimeout(600);
+	await s.page.click('#game', { position: { x: 984, y: 82 } });
+	await s.page.waitForTimeout(600);
+	await s.page.click('#game', { position: { x: 60, y: 351 } });
+	await s.page.waitForTimeout(600);
+	check(s.logs.some(l => l.includes('elyse: cell switch brain glucose off')), 'lesson 3.1: a cell switch turns off when pressed');
+	await (await s.page.$('#game')).screenshot({ path: `${shots}/web-elyse-3_1-cells.png` });
+	check(s.errors.length === 0 && !s.logs.some(l => l.includes('SCRIPT ERROR')), 'lesson 3.1: no console error or SCRIPT ERROR' + (s.errors.length ? ': ' + s.errors.join(' | ') : ''));
+	const leaves31 = await s.page.evaluate(() => window.leaveCount);
+	await s.page.keyboard.press('Escape');
+	await s.page.waitForTimeout(500);
+	check((await s.page.evaluate(() => window.leaveCount)) === leaves31 + 1, 'lesson 3.1: Escape sends exactly one sims:leave-game');
+	await s.ctx.close();
 	// The diagnosis safeguard: at 2.7 and in the sandbox, no code and a wrong code both leave Elyse's results locked.
 	for (const [q, label] of [['lesson=2_7', 'lesson=2_7 with no release code'], ['lesson=2_7&release=WrongCodeWrongCode12', 'lesson=2_7 with a wrong release code'],
 			['lesson=sandbox', 'lesson=sandbox with no release code'], ['lesson=3_5&mode=projection&release=WrongCodeWrongCode12', 'projection with a wrong release code'],

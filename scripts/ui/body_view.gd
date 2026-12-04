@@ -114,8 +114,12 @@ func rebuild() -> void:
 		guess_panel.visible = false
 		_holder.add_child(guess_panel)
 		picks.add_child(_pick_button("Guess", "guess"))
+	if lesson.has_feature("cell_input_switches") and cell_view != null:
+		cell_view.enable_switches()
 	_bind_all()
 	_show_current()
+	if cell_view != null and cell_view.switches_enabled:
+		print("elyse: chapter3 ok switches=yes")
 	print("elyse: body ok modules=%s tissue=%s" % [",".join(PackedStringArray(built)) if not built.is_empty() else "none", "yes" if tissue else "no"])
 
 
