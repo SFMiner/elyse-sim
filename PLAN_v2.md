@@ -16,7 +16,7 @@ Proposal:
 - The game reads them from its own URL on boot (Godot web: `JavaScriptBridge.eval("window.location.search")`; guarded to no-op on desktop/headless, with the same parse used by tests via an injected string). Unknown or invalid values fall back to the default. Default lesson is **1_2** (Meet Elyse), never `sandbox`.
 - **No in-game control changes the lesson.** The teacher lesson selector in the GDD §9 is therefore the class-settings link, not a widget in the game. For desktop/dev builds only, a `ELYSE_LESSON` env var drives tests; it is compiled out of the web export (checked by test: the shipped scripts contain no such branch reachable on web).
 - **Case overrides ("local JSON override") are dropped from the web build**: there is no way to get a file or text into the game. Teacher-configurable case data stays a desktop/editor feature (edit `data/case_elyse.json`) and is listed as a future registry `choice` (e.g. alternative case set) if the owner wants it.
-- **Known limit (record in README and tell Sean):** because settings live in the URL, a student who edits `lesson=2_7` in the address bar can reach 2.7. The game cannot prevent that; the SPEC's own design says the same ("visible to whoever has the link"). Real enforcement needs the later per-class saved settings after slice 5. What we guarantee: nothing inside the game, no key combination, no save-file edit (saves are not used for lesson state) takes a student past the teacher's lesson.
+- **Skipping ahead via the URL is accepted (Sean: "I don't mind students skipping ahead").** One plain sentence stays in the README known limits; no effort goes into preventing it. In-game gating and the diagnosis-hiding tests stay, to keep the lesson order coherent for students who do not skip.
 - Open item for Sean: the registry entry itself is Sean's to add on the site side. I will write `docs/registry_settings.json` as a proposed block and not touch the site repo.
 
 ## Replaces PLAN §5 export/ignore bullets (review fix 3)
@@ -44,7 +44,6 @@ The model has no visual step. Test (c) becomes: (i) views and modules only call 
 1a done -> **1b skeleton + 1c model (parallel)** -> 2 -> 3 -> 4 (wiring + bottleneck view, not first tuning) -> 5 -> 6 -> 7. Each phase plan goes to the reviewer before building.
 
 ## Additions to the risk list
-- URL-borne lesson setting can be edited by a student (known limit above).
 - Art/authorship statements unconfirmed for all reused art (audit point 3): Sean must confirm before art ships in the public repo.
 - SimKit's clock vs the model's tick design: pick one owner of "time"; the model's integer ticks win, SimKit drives only Pause/transport.
 

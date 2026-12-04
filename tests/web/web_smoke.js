@@ -12,8 +12,8 @@ async function boot(browser, query) {
 	const ctx = await browser.newContext({ viewport: { width: 1200, height: 560 } });
 	const page = await ctx.newPage();
 	const logs = [], errors = [];
-	page.on('console', m => { logs.push(m.text()); if (m.type() === 'error' && !m.text().startsWith('Failed to load resource')) { errors.push(m.text()); } });
-	page.on('response', r => { if (r.status() >= 400) { errors.push('HTTP ' + r.status() + ' ' + r.url()); } });
+	page.on('console', m => { logs.push(m.text()); if (m.type() === 'error' && !m.text().startsWith('Failed to load resource')) { errors.push(m.text()); } else if (m.type() === 'error') { console.log('NOTE console: ' + m.text() + ' ' + JSON.stringify(m.location())); } });
+	page.on('response', r => { if (r.status() >= 400) { errors.push('HTTP ' + r.status() + ' ' + r.url()); console.log('NOTE http ' + r.status() + ' ' + r.url()); } });
 	page.on('pageerror', e => errors.push(String(e)));
 	await page.goto(`${base}?q=${encodeURIComponent(query)}&w=1180&h=500`);
 	const t0 = Date.now();

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="612" height="792" viewBox="0 0 612 792">
+  <title>elyse_home</title>
+  <g id="Layer_1" data-name="Layer 1">
+    <circle id="water" cx="40" cy="60" r="6" fill="#56b4e9" stroke="#2b2b2b" stroke-width="2.5" stroke-miterlimit="10"/>
+    <circle id="oxygen-a" cx="100" cy="60" r="8" fill="#0072b2" stroke="#2b2b2b" stroke-width="2.5" stroke-miterlimit="10"/>
+    <circle id="oxygen-b" cx="116" cy="60" r="8" fill="#0072b2" stroke="#2b2b2b" stroke-width="2.5" stroke-miterlimit="10"/>
+    <circle id="co2-a" cx="180" cy="60" r="10" fill="#6b6b6b" stroke="#2b2b2b" stroke-width="2.5" stroke-miterlimit="10"/>
+    <circle id="co2-b" cx="200" cy="60" r="10" fill="#6b6b6b" stroke="#2b2b2b" stroke-width="2.5" stroke-miterlimit="10"/>
+    <circle id="co2-c" cx="220" cy="60" r="10" fill="#6b6b6b" stroke="#2b2b2b" stroke-width="2.5" stroke-miterlimit="10"/>
+    <polygon id="glucose" points="298,46.144 306,60 298,73.856 282,73.856 274,60 282,46.144" fill="#e69f00" stroke="#2b2b2b" stroke-width="2.5" stroke-linejoin="round"/>
+    <path id="amino-acid" d="M389 40 L411 40 C415.971 40 420 44.029 420 49 L420 71 C420 75.971 415.971 80 411 80 L389 80 C384.029 80 380 75.971 380 71 L380 49 C380 44.029 384.029 40 389 40 Z" fill="#cc79a7" stroke="#2b2b2b" stroke-width="2.5" stroke-miterlimit="10"/>
+    <path id="protein-1" d="M46 140 L60 140 C63.314 140 66 142.686 66 146 L66 160 C66 163.314 63.314 166 60 166 L46 166 C42.686 166 40 163.314 40 160 L40 146 C40 142.686 42.686 140 46 140 Z" fill="#cc79a7" stroke="#2b2b2b" stroke-width="2.5" stroke-miterlimit="10"/>
+    <path id="protein-2" d="M72 152 L86 152 C89.314 152 92 154.686 92 158 L92 172 C92 175.314 89.314 178 86 178 L72 178 C68.686 178 66 175.314 66 172 L66 158 C66 154.686 68.686 152 72 152 Z" fill="#cc79a7" stroke="#2b2b2b" stroke-width="2.5" stroke-miterlimit="10"/>
+    <path id="protein-3" d="M98 140 L112 140 C115.314 140 118 142.686 118 146 L118 160 C118 163.314 115.314 166 112 166 L98 166 C94.686 166 92 163.314 92 160 L92 146 C92 142.686 94.686 140 98 140 Z" fill="#cc79a7" stroke="#2b2b2b" stroke-width="2.5" stroke-miterlimit="10"/>
+    <path id="protein-4" d="M124 152 L138 152 C141.314 152 144 154.686 144 158 L144 172 C144 175.314 141.314 178 138 178 L124 178 C120.686 178 118 175.314 118 172 L118 158 C118 154.686 120.686 152 124 152 Z" fill="#cc79a7" stroke="#2b2b2b" stroke-width="2.5" stroke-miterlimit="10"/>
+    <polygon id="starch-1" points="276.5,138.742 283,150 276.5,161.258 263.5,161.258 257,150 263.5,138.742" fill="#e69f00" stroke="#2b2b2b" stroke-width="2.5" stroke-linejoin="round"/>
+    <polygon id="starch-2" points="299.5,151.742 306,163 299.5,174.258 286.5,174.258 280,163 286.5,151.742" fill="#e69f00" stroke="#2b2b2b" stroke-width="2.5" stroke-linejoin="round"/>
+    <polygon id="starch-3" points="322.5,138.742 329,150 322.5,161.258 309.5,161.258 303,150 309.5,138.742" fill="#e69f00" stroke="#2b2b2b" stroke-width="2.5" stroke-linejoin="round"/>
+    <polygon id="starch-4" points="345.5,151.742 352,163 345.5,174.258 332.5,174.258 326,163 332.5,151.742" fill="#e69f00" stroke="#2b2b2b" stroke-width="2.5" stroke-linejoin="round"/>
+    <polygon id="starch-5" points="368.5,138.742 375,150 368.5,161.258 355.5,161.258 349,150 355.5,138.742" fill="#e69f00" stroke="#2b2b2b" stroke-width="2.5" stroke-linejoin="round"/>
+    <polygon id="starch-6" points="391.5,151.742 398,163 391.5,174.258 378.5,174.258 372,163 378.5,151.742" fill="#e69f00" stroke="#2b2b2b" stroke-width="2.5" stroke-linejoin="round"/>
+  </g>
+</svg>
