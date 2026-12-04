@@ -237,8 +237,10 @@ func _scene_checks() -> void:
 	var late_ok: bool = true
 	for lid3: String in ["3_1", "3_2"]:
 		late_ok = late_ok and int(visible_counts[lid3]) == 5
-	for lid4: String in ["3_3", "3_4", "3_5", "sandbox"]:
+	for lid4: String in ["3_3", "3_4"]:
 		late_ok = late_ok and int(visible_counts[lid4]) == 6   # the Repair tab joins from 3.3
+	for lid5: String in ["3_5", "sandbox"]:
+		late_ok = late_ok and int(visible_counts[lid5]) == 7   # the Limiting factor tab joins from 3.5
 	_check(tab_rule_ok and early_ok and late_ok, "scene: the Rest / Jog tab is hidden in every lesson before rest_jog unlocks (Chapters 1 and 2 show four tabs) and shown from 3.1 and in the sandbox")
 	gs.set_lesson("3_1")
 	await process_frame
@@ -253,7 +255,7 @@ func _scene_checks() -> void:
 	for n: Node in body.find_children("*", "Button", true, false):
 		picker_texts.append((n as Button).text)
 	_check(not picker_texts.has("Rest / Jog") and body.get_combined_minimum_size().x <= 1180.0, "scene: the Body tab's picker gets no new button, and the Body tab still fits 1180 px wide (%.0f)" % body.get_combined_minimum_size().x)
-	_check(tabs.get_tab_count() == 6 and tabs.get_tab_title(tab.get_index()) == "Rest / Jog" and not tabs.is_tab_hidden(tab.get_index()), "scene: Rest / Jog is the fifth tab (a second picker row failed the height check)")
+	_check(tabs.get_tab_count() == 7 and tabs.get_tab_title(tab.get_index()) == "Rest / Jog" and not tabs.is_tab_hidden(tab.get_index()), "scene: Rest / Jog is the fifth tab (a second picker row failed the height check)")
 	tabs.current_tab = tab.get_index()
 	await process_frame
 	await process_frame

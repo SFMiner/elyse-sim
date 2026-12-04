@@ -23,6 +23,7 @@ static var _runner: TrialRunner = null
 
 var runs: Array[Dictionary] = []
 var selected: String = "healthy"
+var athlete_allowed: bool = false   # the athlete joins the profiles from Lesson 3.4 (feature athlete_profile)
 var _next: Dictionary = {}
 
 
@@ -51,8 +52,16 @@ static func grid_word(measure: String, value: float) -> String:
 	return String(GRID_WORDS[band_class(measure, value)])
 
 
+## The profiles that can be picked: the five, plus the athlete once the lesson allows it.
+func available_profiles() -> Array[String]:
+	var out: Array[String] = PROFILES.duplicate()
+	if athlete_allowed:
+		out.append("athlete")
+	return out
+
+
 func select(profile_id: String) -> bool:
-	if not PROFILES.has(profile_id):
+	if not available_profiles().has(profile_id):
 		return false
 	selected = profile_id
 	return true

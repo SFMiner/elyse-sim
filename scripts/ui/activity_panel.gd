@@ -64,6 +64,13 @@ func _ready() -> void:
 	refresh()
 
 
+## Sets whose body and which activity from outside (the Patient side's athlete assignment). Refused ids change nothing.
+func choose(source_id: String, activity_id: String) -> bool:
+	var ok: bool = model.select_source(source_id) and model.select_activity(activity_id)
+	refresh()
+	return ok
+
+
 func pick_button(id: String) -> Button:
 	return _source_buttons[id] as Button
 

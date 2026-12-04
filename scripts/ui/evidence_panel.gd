@@ -42,7 +42,7 @@ func _ready() -> void:
 	var pick_label: Label = Label.new()
 	pick_label.text = "Profile:"
 	bar.add_child(pick_label)
-	for id: String in CompareModel.PROFILES:
+	for id: String in model.available_profiles():
 		var pb: Button = Button.new()
 		pb.text = model.profile_label(id)
 		pb.toggle_mode = true
@@ -86,7 +86,7 @@ func _ready() -> void:
 ## Keyboard order: the five profile buttons, the two run buttons, then every number.
 func focus_targets() -> Array[Control]:
 	var out: Array[Control] = []
-	for id: String in CompareModel.PROFILES:
+	for id: String in model.available_profiles():
 		out.append(_pick_buttons[id] as Control)
 	if _run_button != null:
 		out.append(_run_button)

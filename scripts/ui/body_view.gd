@@ -65,6 +65,7 @@ func rebuild() -> void:
 		l.text = "The body views are not ready yet."
 		add_child(l)
 		return
+	compare.athlete_allowed = lesson.has_feature("athlete_profile")
 	resolved = ZoomNav.resolve(entry, GameState.patient, lesson, GameState.gate())
 	_bar = HBoxContainer.new()
 	_back = Button.new()

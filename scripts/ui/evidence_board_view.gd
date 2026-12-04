@@ -8,6 +8,9 @@ const STATUS_TEXT: Dictionary = {
 	EvidenceBoard.Status.RULED_OUT: "Ruled out",
 }
 
+## Neutral on purpose: it appears from Lesson 3.4 on whether or not the diagnosis was committed, and names no condition.
+const CASE_CLOSED: String = "Case closed: Elyse has started treatment."
+
 var _root: VBoxContainer
 var _focus_key: String = ""
 
@@ -42,8 +45,12 @@ func rebuild() -> void:
 			_add_note("Sorted. A month of daily records is stronger than one night or one meal.")
 	for m: Variant in GameState.messages.unlocked(lesson, GameState.gate()):
 		_add_message(m)
+	if lesson.has_feature("doctor_message_3_4"):
+		_add_note(CASE_CLOSED)
 	if lesson.has_feature("rest_jog"):
 		_add_activity_button()
+	if lesson.has_feature("athlete_profile"):
+		_add_athlete_button()
 	_restore_focus()
 
 
@@ -61,6 +68,16 @@ func _add_activity_button() -> void:
 	b.custom_minimum_size = Vector2(0, 44)
 	b.set_meta("key", "open_activity")
 	b.pressed.connect(func() -> void: GameState.view_requested.emit("activity"))
+	_root.add_child(b)
+
+
+## Dr. Walker's 3.4 assignment: opens Rest / Jog on the athlete's body at Jog (a labelled what-if, not Elyse).
+func _add_athlete_button() -> void:
+	var b: Button = Button.new()
+	b.text = "Athlete: see how an athlete's body does at Jog"
+	b.custom_minimum_size = Vector2(0, 44)
+	b.set_meta("key", "open_athlete")
+	b.pressed.connect(func() -> void: GameState.view_requested.emit("activity_athlete"))
 	_root.add_child(b)
 
 

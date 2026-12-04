@@ -8,7 +8,7 @@ const shots = process.argv[2] || 'shots';
 const base = `http://127.0.0.1:${port}/harness.html`;
 let failures = 0;
 // Click targets inside the 1180x500 game frame, measured from screenshots (see shots/web-elyse-unlocked-*.png).
-const LAB_TAB = { x: 277, y: 51 }, COMMIT_WRONG = { x: 980, y: 358 }, COMMIT_DIABETES = { x: 980, y: 220 }, BODY_TAB = { x: 358, y: 51 }, MEMBRANE_BUTTON = { x: 866, y: 82 };
+const LAB_TAB = { x: 277, y: 51 }, COMMIT_WRONG = { x: 980, y: 358 }, COMMIT_DIABETES = { x: 980, y: 220 }, BODY_TAB = { x: 358, y: 51 }, MEMBRANE_BUTTON = { x: 866, y: 82 }, LIMITING_TAB = { x: 620, y: 51 };
 // Removes a release code (raw or percent-encoded) from any text before it is printed. An empty code changes nothing.
 function scrubWith(code, text) {
 	let t = String(text);
@@ -140,6 +140,28 @@ async function boot(browser, query) {
 	check(s.logs.some(l => l.includes('elyse: repair step 8 of 8')), 'lesson 3.3: eight presses of Next step mend the cell (8 of 8)');
 	await (await s.page.$('#game')).screenshot({ path: `${shots}/web-elyse-3_3-mended.png` });
 	check(s.errors.length === 0 && !s.logs.some(l => l.includes('SCRIPT ERROR')), 'lesson 3.3: no console error or SCRIPT ERROR' + (s.errors.length ? ': ' + s.errors.join(' | ') : ''));
+	await s.ctx.close();
+	// Lessons 3.4 and 3.5: the athlete, the Case closed line and the limiting-factor puzzle build in the lean web template.
+	// (3.5 walks the six cards by clicking, so a wrong click position fails the test rather than passing by luck.)
+	s = await boot(browser, 'lesson=3_4');
+	check(s.logs.some(l => l.includes('elyse: chapter3 ok activity=yes')) && !s.logs.some(l => l.includes('elyse: chapter3 ok limiting=yes')), 'lesson 3.4: the Rest / Jog panel is built and the puzzle is not');
+	await (await s.page.$('#game')).screenshot({ path: `${shots}/web-elyse-3_4-board.png` });
+	check(s.errors.length === 0 && !s.logs.some(l => l.includes('SCRIPT ERROR')), 'lesson 3.4: no console error or SCRIPT ERROR' + (s.errors.length ? ': ' + s.errors.join(' | ') : ''));
+	await s.ctx.close();
+	s = await boot(browser, 'lesson=3_5');
+	check(s.logs.some(l => l.includes('elyse: chapter3 ok limiting=yes')), 'lesson 3.5: the limiting-factor panel is built');
+	await s.page.click('#game', { position: { x: LIMITING_TAB.x, y: LIMITING_TAB.y } });
+	await s.page.waitForTimeout(600);
+	await s.page.click('#game', { position: { x: 55, y: 268 } });
+	await s.page.waitForTimeout(150);
+	await s.page.click('#game', { position: { x: 510, y: 268 } });
+	await s.page.waitForTimeout(150);
+	await (await s.page.$('#game')).screenshot({ path: `${shots}/web-elyse-3_5-card.png` });
+	const leaves35 = await s.page.evaluate(() => window.leaveCount);
+	await s.page.keyboard.press('Escape');
+	await s.page.waitForTimeout(300);
+	check((await s.page.evaluate(() => window.leaveCount)) === leaves35 + 1, 'lesson 3.5: Escape sends exactly one sims:leave-game');
+	check(s.errors.length === 0 && !s.logs.some(l => l.includes('SCRIPT ERROR')), 'lesson 3.5: no console error or SCRIPT ERROR' + (s.errors.length ? ': ' + s.errors.join(' | ') : ''));
 	await s.ctx.close();
 	// The diagnosis safeguard: at 2.7 and in the sandbox, no code and a wrong code both leave Elyse's results locked.
 	for (const [q, label] of [['lesson=2_7', 'lesson=2_7 with no release code'], ['lesson=2_7&release=WrongCodeWrongCode12', 'lesson=2_7 with a wrong release code'],

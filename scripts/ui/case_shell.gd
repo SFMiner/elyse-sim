@@ -8,6 +8,7 @@ var _tabs: TabContainer = null
 var _body: BodyView = null
 var _activity: ActivityTab = null
 var _repair: RepairTab = null
+var _limiting: LimitingTab = null
 
 
 func _ready() -> void:
@@ -46,6 +47,11 @@ func _ready() -> void:
 	repair.name = "Repair"
 	tabs.add_child(repair)
 	_repair = repair
+	var limiting: LimitingTab = LimitingTab.new()
+	limiting.name = "Limiting"
+	tabs.add_child(limiting)
+	tabs.set_tab_title(limiting.get_index(), "Limiting factor")
+	_limiting = limiting
 	_update_activity_tab()
 	add_child(tabs)
 	_tabs = tabs
@@ -64,6 +70,10 @@ func _on_view_requested(target: String) -> void:
 		return
 	if target == "activity" and _activity != null:
 		_tabs.current_tab = _activity.get_index()
+	elif target == "activity_athlete" and _activity != null:
+		_tabs.current_tab = _activity.get_index()
+		if _activity.panel != null:
+			_activity.panel.choose("athlete", "jog")
 	else:
 		_tabs.current_tab = _body.get_index()
 		_body.jump(target)
@@ -76,6 +86,8 @@ func _update_activity_tab() -> void:
 		_tabs.set_tab_hidden(_activity.get_index(), not GameState.lesson.has_feature("rest_jog"))
 	if _tabs != null and _repair != null:
 		_tabs.set_tab_hidden(_repair.get_index(), not GameState.lesson.has_feature("protein_repair"))
+	if _tabs != null and _limiting != null:
+		_tabs.set_tab_hidden(_limiting.get_index(), not GameState.lesson.has_feature("limiting_factor"))
 
 
 func _on_lesson_changed() -> void:
