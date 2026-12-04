@@ -23,6 +23,7 @@ var _gas: GasCloud = null
 var _buttons: Dictionary = {}
 var _healthy_o2: float = 25.0
 var _draw_cache: Dictionary = {}
+var _outline: _Outline = null
 
 
 func _init() -> void:
@@ -44,6 +45,9 @@ func _init() -> void:
 		var box: Rect2 = _system.organs[oid]["box"]
 		_anchors["organ_" + oid] = box.get_center()
 		_buttons[oid] = _add_region(String(_system.organs[oid]["name"]), Color("#E9E6F2"), SYSTEM_COLOUR, _organ_pressed.bind(oid), _organ_focused.bind(oid))
+	_outline = _Outline.new()
+	_outline.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_outline)
 	_caption = _make_label("Choose an organ to read what it does.")
 	_status = _make_label("")
 	_hypo = _make_label("")
@@ -79,6 +83,8 @@ func _layout() -> void:
 	var side_x: float = _fit_map(_system.map_size)
 	_below.position = _origin
 	_below.scale = Vector2(_scale, _scale)
+	_outline.rect = Rect2(_origin, _system.map_size * _scale)
+	_outline.queue_redraw()
 	for oid: String in _system.organ_order:
 		var b: Button = _buttons[oid] as Button
 		_place(b, _system.organs[oid]["box"])
@@ -167,4 +173,35 @@ func _apply() -> void:
 
 
 func draw_data() -> Dictionary:
-	return _draw_cache.duplicate(true)
+	var d: Dictionary = _draw_cache.duplicate(true)
+	d["outline"] = outline_shown()
+	return d
+
+
+## The dotted outline (docs/STYLE.md: respiratory = dotted outline) is the non-colour cue for this system.
+## It is drawn whenever the module is shown.
+func outline_shown() -> bool:
+	return is_visible_in_tree() and _outline != null and _outline.rect.size.x > 0.0 and _outline.rect.size.y > 0.0
+
+
+## Dotted rectangle around the map.
+class _Outline extends Control:
+	const DASH: float = 3.0
+	const GAP: float = 5.0
+	const WIDTH: float = 2.5
+	var rect: Rect2 = Rect2()
+
+	func _draw() -> void:
+		if rect.size.x <= 0.0 or rect.size.y <= 0.0:
+			return
+		var corners: Array[Vector2] = [rect.position, Vector2(rect.end.x, rect.position.y), rect.end, Vector2(rect.position.x, rect.end.y), rect.position]
+		for i: int in 4:
+			var a: Vector2 = corners[i]
+			var b: Vector2 = corners[i + 1]
+			var length: float = a.distance_to(b)
+			var dir: Vector2 = (b - a) / maxf(length, 0.001)
+			var at: float = 0.0
+			while at < length:
+				var to: float = minf(at + DASH, length)
+				draw_line(a + dir * at, a + dir * to, RespiratoryAdapter.SYSTEM_COLOUR, WIDTH)
+				at += DASH + GAP

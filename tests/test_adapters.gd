@@ -2,7 +2,7 @@ extends SceneTree
 ## The three anatomy-module adapters. Each reads a snapshot and draws it; none may change it, keep time,
 ## or draw a different frame for the same snapshot. Slices are added module by module.
 
-const EXPECTED_CHECKS: int = 82
+const EXPECTED_CHECKS: int = 85
 var _pass: int = 0
 var _fail: int = 0
 var _runner: TrialRunner = null
@@ -164,6 +164,17 @@ func _respiratory() -> void:
 	await process_frame
 	other.bind_snapshot(mid_in.duplicate(true))
 	_check(other.draw_data() == first, "respiratory: a fresh adapter draws the same frame from the same snapshot")
+	_check(bool(first["outline"]) and ad.outline_shown(), "respiratory: the dotted outline is drawn whenever the module is shown")
+	ad.visible = false
+	_check(not ad.outline_shown() and not bool(ad.draw_data()["outline"]), "respiratory: no outline while the module is hidden")
+	ad.visible = true
+	host.size = Vector2(1180, 360)
+	ad.size = host.size
+	await process_frame
+	_check(ad.outline_shown() and ad.size.y == 360.0, "respiratory: the outline is also drawn at the 360 px frame")
+	host.size = Vector2(1180, 470)
+	ad.size = host.size
+	await process_frame
 	var dots: Array = first["dots"]
 	_check(dots.size() > 5 and _count(dots, "oxygen") == dots.size(), "respiratory: breathing in shows oxygen dots only (%d)" % dots.size())
 	ad.bind_snapshot(_snap("healthy", 11, 0))

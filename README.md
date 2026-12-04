@@ -24,7 +24,11 @@ Godot 4.7.2 web sim for the Amplify Metabolism unit. Design: `Elyse_GDD_v0.2.md`
 - [x] 2.3 Circulatory module and adapter (dark-red O2 ramp, `rbc_factor` / `o2_per_cell` in the snapshot)
 - [x] 2.4 Tissue gates (villus, alveolus, membrane), three tissue cells, ZoomNav router, Body tab (`tests/test_gates.gd`)
 - [x] Phase 2 milestone: all of the above, tests at expected totals
-- [ ] Phase 3: Lab Report release, rule-out grid, bottleneck view, guess-the-profile
+- [x] 3.1 Carried-over fixes: respiratory dotted outline, membrane caption, above-tolerance test (`PLAN_PHASE3.md`)
+- [ ] 3.2 EvidencePanel and the 2.4 comparison view
+- [ ] 3.3 Bottleneck view and condition overlays
+- [ ] 3.4 Guess the profile (2.6)
+- [ ] 3.5 Lab Report release, rule-out grid, commit diagnosis (2.7)
 - [ ] Phase 4: Chapter 3 (Rest/Jog, mitochondrion, protein repair, athlete profile)
 
 ## Tests

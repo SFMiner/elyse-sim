@@ -2,7 +2,7 @@ extends SceneTree
 ## Tissue gates (what fits through villus, alveolus and cell membrane), the three tissue cells, the zoom stack,
 ## and the rule that an Elyse-bound zoom draws the neutral profile until release.
 
-const EXPECTED_CHECKS: int = 58
+const EXPECTED_CHECKS: int = 61
 var _pass: int = 0
 var _fail: int = 0
 
@@ -72,6 +72,10 @@ func _init() -> void:
 	_check(bool(gv.try_molecule("glucose")["passes"]), "gate view: glucose passes the membrane when the variant is off")
 	gv.elyse_variant = true
 	_check(gv.try_molecule("glucose")["reason"] == "locked" and gv.result_text().contains("insulin"), "gate view: glucose is locked out when the Elyse variant is on")
+	for gid: String in ["villus", "alveolus", "membrane"]:
+		gv.set_gate(gid)
+		await process_frame
+		_check(gv.caption_clear(), "gate view: the %s caption is inside the stage and clear of the wall" % gid)
 	gv.queue_free()
 	var cv: TissueCellView = TissueCellView.new()
 	cv.size = Vector2(1180, 440)

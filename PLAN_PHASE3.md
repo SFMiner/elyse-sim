@@ -71,3 +71,16 @@ Chapter 3 (Rest/Jog, mitochondrion, protein repair, athlete puzzle) is Phase 4. 
 1. Step 1.3: is the "above" test on a synthetic airway 1.3 profile enough, or do you want a real profile that raises breath?
 2. Step 2: is a "Compare" section inside the Body tab acceptable, or do you want a fifth tab?
 3. Step 4: confirm Purple may include the comparison-only profiles (slow circulation, athlete) in guess-the-profile.
+
+## 7. Reviewer approval and changes (folded in, supersede the text above where they differ)
+Approved 8c47291 with these answers and changes.
+- **Q1:** a synthetic airway-1.3 profile is enough; it lives in the test file only, never in `data/conditions.json`.
+- **Q2:** Compare stays inside the Body tab only if the Step 2 overlap and label checks pass at the 360 px frame (number buttons at least 44 px, word tags not cut off). Otherwise it becomes a fifth tab and the reviewer is told. The test decides.
+- **Q3:** Purple may include slow circulation. Athlete is reachable only at lesson 3_4 or later, or the sandbox (the 3.4 message reveals it). Test: athlete unreachable in Purple before 3_4.
+- **A. Rule-out grid (Step 5):** one row per condition plus an Elyse row; columns are the four measures. Each cell reads "matches healthy: yes/no" in words plus a non-colour mark, from that row's own standard test against the healthy band. The player compares a condition's row with Elyse's row; acceptance test: Elyse's row reads "only glucose differs". The grid never eliminates rows itself: each condition has a player-toggled "ruled out" button (44 px, keyboard-reachable).
+- **B. Wrong commit (Step 5):** a wrong commit gives a neutral nudge naming the measure where that condition's row and Elyse's row disagree, no penalty, retry allowed, nothing unlocks. Only the diabetes commit switches Elyse's views to `view_profile` and unlocks her membrane view. Test all four commits.
+- **C. Leak scan (Step 5), scoped:** before the gate opens, no condition name in any Elyse-bound text (Lab Report, Elyse panels, Dr. Walker 2.7 text). Hypothetical cards from 2.3 and 2.4 may name conditions. While the gate is locked, the 2.7 Dr. Walker message (shown regardless) contains none of her numbers and does not say a report is attached. Locked wording points to the teacher and is identical for a wrong code and no code.
+- **D. Word tags vs grid (Steps 2 and 5):** "above" still "matches healthy" (one-sided rule). The grid shows "matches healthy: yes" for above-band values; the EvidencePanel tag reads "above healthy (matches)". One test pins both so they cannot drift.
+- **E. Step 4:** each Check-then-next walks its tier's fixed list in order. A fresh session starts at list position 0. Test: two sessions with the same settings get the same sequence.
+- **F. Step 3:** test that bottleneck marking never appears in an Elyse-bound view, including after commit (her post-commit view shows the overlay, not the marking). If it should appear after commit, ask the reviewer first.
+- Per-step milestones: push at the end of each step only when all checks pass; report each push to the reviewer.

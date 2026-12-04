@@ -82,6 +82,11 @@ func _names(ids: Array[String]) -> Array[String]:
 	return out
 
 
+## True when the stage caption is inside the stage and does not touch the wall.
+func caption_clear() -> bool:
+	return _stage.caption_clear()
+
+
 func set_gate(id: String) -> void:
 	if not rules.gates.has(id):
 		return
@@ -144,26 +149,44 @@ class _Stage extends Control:
 	var direction: String = "in"
 	var last_molecule: String = ""
 	var last_passes: bool = false
+	const CAPTION_STRIP: float = 22.0
+
+	## True when the bottom caption sits inside the stage and clear of both wall pieces.
+	func caption_clear() -> bool:
+		var w: float = size.x
+		var h: float = size.y
+		var font: Font = ThemeDB.fallback_font
+		var cap_w: float = font.get_string_size(gate_name + " opening", HORIZONTAL_ALIGNMENT_LEFT, -1, TissueGateView.LABEL_FONT).x
+		var wall_x: float = w * 0.5 - 14.0
+		var box: Rect2 = Rect2(wall_x + 14.0 - cap_w * 0.5, h - CAPTION_STRIP, cap_w, CAPTION_STRIP)
+		var wall_h: float = h - CAPTION_STRIP
+		var gap: float = minf(wall_h - 20.0, float(rules.opening_limit) * 2.2)
+		var gap_top: float = (wall_h - gap) * 0.5
+		var lower: Rect2 = Rect2(wall_x, gap_top + gap, 28.0, wall_h - gap_top - gap)
+		return Rect2(Vector2.ZERO, size).encloses(box) and not box.intersects(lower)
 
 	func _draw() -> void:
 		var w: float = size.x
 		var h: float = size.y
 		draw_rect(Rect2(0, 0, w, h), Color("#FBF7EF"))
 		var wall_x: float = w * 0.5 - 14.0
-		var gap: float = minf(h - 20.0, float(rules.opening_limit) * 2.2)
-		var gap_top: float = (h - gap) * 0.5
+		var wall_h: float = h - CAPTION_STRIP
+		var gap: float = minf(wall_h - 20.0, float(rules.opening_limit) * 2.2)
+		var gap_top: float = (wall_h - gap) * 0.5
 		draw_rect(Rect2(wall_x, 0, 28, gap_top), TissueGateView.WALL_COLOUR)
-		draw_rect(Rect2(wall_x, gap_top + gap, 28, h - gap_top - gap), TissueGateView.WALL_COLOUR)
+		draw_rect(Rect2(wall_x, gap_top + gap, 28, wall_h - gap_top - gap), TissueGateView.WALL_COLOUR)
 		var font: Font = ThemeDB.fallback_font
 		draw_string(font, Vector2(wall_x - 130.0, 16.0), "Outside", HORIZONTAL_ALIGNMENT_LEFT, -1, TissueGateView.LABEL_FONT, Color("#1B1B1B"))
 		draw_string(font, Vector2(wall_x + 60.0, 16.0), "Inside" if gate_name == "Cell membrane" else "Other side", HORIZONTAL_ALIGNMENT_LEFT, -1, TissueGateView.LABEL_FONT, Color("#1B1B1B"))
-		draw_string(font, Vector2(wall_x - 40.0, h - 4.0), gate_name + " opening", HORIZONTAL_ALIGNMENT_LEFT, -1, TissueGateView.LABEL_FONT, Color("#1B1B1B"))
+		var cap: String = gate_name + " opening"
+		var cap_w: float = font.get_string_size(cap, HORIZONTAL_ALIGNMENT_LEFT, -1, TissueGateView.LABEL_FONT).x
+		draw_string(font, Vector2(wall_x + 14.0 - cap_w * 0.5, h - 5.0), cap, HORIZONTAL_ALIGNMENT_LEFT, -1, TissueGateView.LABEL_FONT, Color("#1B1B1B"))
 		draw_line(Vector2(wall_x - 12.0, gap_top), Vector2(wall_x - 12.0, gap_top + gap), Color("#2B2B2B"), 2.0)
 		if last_molecule != "":
 			var tex: Texture2D = textures[last_molecule]
 			var scale_f: float = 0.6
 			var tsize: Vector2 = tex.get_size() * scale_f
-			var cy: float = h * 0.5
+			var cy: float = wall_h * 0.5
 			var x: float
 			if last_passes:
 				x = wall_x + 28.0 + 30.0 if direction == "in" else wall_x - 30.0 - tsize.x

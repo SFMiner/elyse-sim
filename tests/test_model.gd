@@ -1,7 +1,7 @@
 extends SceneTree
 ## Headless model tests (Phase 1c). Run: tests/run_tests.ps1. Uses no autoloads.
 
-const EXPECTED_CHECKS: int = 218  # an aborted test hides the ones after it, so the total is checked
+const EXPECTED_CHECKS: int = 223  # an aborted test hides the ones after it, so the total is checked
 var _pass: int = 0
 var _fail: int = 0
 
@@ -26,6 +26,7 @@ func _init() -> void:
 	_test_model_profiles(runner)
 	_test_bottleneck(runner)
 	_test_band_rules(cfg)
+	_test_above_tolerance(cfg)
 	for k: String in runner.bands:
 		var b: RangeBand = runner.bands[k]
 		print("band %s: %.1f to %.1f (cutoff %.1f)" % [k, b.low, b.high, b.cutoff()])
@@ -192,3 +193,21 @@ func _test_band_rules(cfg: Dictionary) -> void:
 	var b: RangeBand = RangeBand.from_range(37.0, 44.0, 0.85, 1.15)
 	_check(is_equal_approx(b.cutoff(), 31.45), "glucose cutoff 31.45")
 	_check(b.classify(20.0) == "below" and b.classify(40.0) == "within" and b.classify(60.0) == "above", "classify below/within/above")
+
+
+## The healthy o2_breath band is 25.0 to 25.0 on purpose: healthy breathing is fixed, so Elyse's 25 matches and the
+## 0.85 cutoff still applies. No shipped condition raises breath above 25, so the "above" side is tested here with a
+## synthetic profile (airway 1.3) that exists only in this test and never in data/conditions.json.
+func _test_above_tolerance(cfg: Dictionary) -> void:
+	var local: Dictionary = cfg.duplicate(true)
+	(local["profiles"] as Dictionary)["synthetic_airway"] = {"label": "Test only", "airway": 1.3, "rbc": 1.0, "circulation": 1.0, "insulin": 1.0, "enzyme_starch": 1.0, "enzyme_protein": 1.0, "comparison_only": true}
+	var runner: TrialRunner = TrialRunner.new(local)
+	runner.build_healthy_bands()
+	var band: RangeBand = runner.bands["o2_breath"]
+	_check(is_equal_approx(band.low, 25.0) and is_equal_approx(band.high, 25.0), "healthy o2_breath band is exactly 25 to 25")
+	var snap: Dictionary = runner.run_standard_test("synthetic_airway", 5)
+	var breath: float = float((snap["measures"] as Dictionary)["o2_breath"])
+	_check(breath > 25.0 * 1.15, "synthetic airway 1.3 takes in clearly more than a healthy breath (%.1f)" % breath)
+	_check(band.classify(breath) == "above" and band.matches(breath), "an above-band breath is classed above and still matches healthy")
+	_check(not (runner.mismatches(snap) as Array).has("o2_breath"), "an above-band breath is not listed as a mismatch")
+	_check(not (cfg["profiles"] as Dictionary).has("synthetic_airway"), "the synthetic profile never reaches the shipped config")
