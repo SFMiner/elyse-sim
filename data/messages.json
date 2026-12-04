@@ -1,0 +1,10 @@
+{
+	"messages": [
+		{"id": "walker_2_2", "unlocks_with": "doctor_message_2_2", "to": "Medical Students", "from": "Dr. Walker",
+		 "text": "I have looked over your team notes on Elyse. Sleep and diet have been set aside. From here on I am looking only at medical conditions. Please keep going with the evidence."},
+		{"id": "walker_2_7", "unlocks_with": "doctor_message_2_7", "to": "Medical Students", "from": "Dr. Walker",
+		 "text": "Elyse's test results are ready. Four ideas are still open: diabetes, anemia, pancreas injury and asthma. Read the Lab Report and decide which one the evidence supports."},
+		{"id": "walker_3_4", "unlocks_with": "doctor_message_3_4", "to": "Medical Students", "from": "Dr. Walker",
+		 "text": "Thank you for finishing the diagnosis. Elyse has started treatment. Your next assignment is to find out how world-class athletes release energy."}
+	]
+}

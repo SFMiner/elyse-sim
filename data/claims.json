@@ -1,0 +1,14 @@
+{
+	"stage_one": [
+		{"id": "sleep", "label": "Elyse is not getting enough sleep.", "needs": "claims_three"},
+		{"id": "diet", "label": "Elyse is not eating enough, or not the right food.", "needs": "claims_three"},
+		{"id": "medical", "label": "Elyse has a medical condition.", "needs": "claims_three"}
+	],
+	"conditions": [
+		{"id": "diabetes", "label": "Diabetes", "needs": "claims_conditions"},
+		{"id": "anemia", "label": "Anemia", "needs": "claims_conditions"},
+		{"id": "pancreas", "label": "Pancreas injury", "needs": "claims_conditions"},
+		{"id": "asthma", "label": "Asthma", "needs": "claims_conditions"}
+	],
+	"ruled_out_by_doctor_2_2": ["sleep", "diet"]
+}

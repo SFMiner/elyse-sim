@@ -1,0 +1,52 @@
+// Browser smoke test for the Elyse web export. Usage (from the project root):
+//   bash tests/web/run_web_smoke.sh
+// Asserts: the boot line from _ready, no console error or SCRIPT ERROR, a non-blank canvas, class settings in the
+// address work (lesson), Escape sends exactly one sims:leave-game, and a static view does not change by itself.
+const { chromium } = require('playwright');
+const port = process.env.PORT || '8841';
+const shots = process.argv[2] || 'shots';
+const base = `http://127.0.0.1:${port}/harness.html`;
+let failures = 0;
+function check(ok, label) { console.log((ok ? 'PASS ' : 'FAIL ') + label); if (!ok) { failures++; } }
+async function boot(browser, query) {
+	const ctx = await browser.newContext({ viewport: { width: 1200, height: 560 } });
+	const page = await ctx.newPage();
+	const logs = [], errors = [];
+	page.on('console', m => { logs.push(m.text()); if (m.type() === 'error' && !m.text().startsWith('Failed to load resource')) { errors.push(m.text()); } });
+	page.on('response', r => { if (r.status() >= 400) { errors.push('HTTP ' + r.status() + ' ' + r.url()); } });
+	page.on('pageerror', e => errors.push(String(e)));
+	await page.goto(`${base}?q=${encodeURIComponent(query)}&w=1180&h=500`);
+	const t0 = Date.now();
+	while (!logs.some(l => l.includes('elyse: boot ok')) && Date.now() - t0 < 60000) { await page.waitForTimeout(250); }
+	await page.waitForTimeout(500);
+	return { ctx, page, logs, errors };
+}
+(async () => {
+	const browser = await chromium.launch({ channel: 'chrome', args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
+	let s = await boot(browser, '');
+	check(s.logs.some(l => l.includes('elyse: boot ok lesson=1_2')), 'boots at the default lesson 1.2 (boot line seen)');
+	check(s.errors.length === 0 && !s.logs.some(l => l.includes('SCRIPT ERROR')), 'no console error or SCRIPT ERROR' + (s.errors.length ? ': ' + s.errors.join(' | ') : ''));
+	const frame = await s.page.$('#game');
+	const a = await frame.screenshot();
+	check(a.length > 4000, 'canvas is not blank (' + a.length + ' bytes)');
+	await frame.screenshot({ path: `${shots}/web-elyse-1_2.png` });
+	await s.page.waitForTimeout(2500);
+	check(Buffer.compare(a, await frame.screenshot()) === 0, 'nothing changes by itself for 2.5 s');
+	await s.page.click('#game', { position: { x: 600, y: 300 } });
+	const leaves = await s.page.evaluate(() => window.leaveCount);
+	await s.page.keyboard.press('Escape');
+	await s.page.waitForTimeout(500);
+	check((await s.page.evaluate(() => window.leaveCount)) === leaves + 1, 'Escape sends exactly one sims:leave-game');
+	await s.ctx.close();
+	s = await boot(browser, 'lesson=1_3&hint=blue');
+	check(s.logs.some(l => l.includes('elyse: boot ok lesson=1_3')), 'class setting lesson=1_3 applied');
+	check(s.errors.length === 0, 'no errors with class settings');
+	await (await s.page.$('#game')).screenshot({ path: `${shots}/web-elyse-1_3.png` });
+	await s.ctx.close();
+	s = await boot(browser, 'lesson=bogus&mode=weird');
+	check(s.logs.some(l => l.includes('elyse: boot ok lesson=1_2')), 'bad class settings fall back to 1.2');
+	await s.ctx.close();
+	await browser.close();
+	console.log(failures === 0 ? 'ALL BROWSER CHECKS PASSED' : failures + ' BROWSER CHECK(S) FAILED');
+	process.exit(failures === 0 ? 0 : 1);
+})();

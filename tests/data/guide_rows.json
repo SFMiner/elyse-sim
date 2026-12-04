@@ -1,0 +1,26 @@
+{
+	"fixed_band": {
+		"glucose_cells": [37.0, 44.0],
+		"aa_cells": [50.0, 75.0],
+		"o2_cells": [265.0, 274.0],
+		"o2_breath": [25.0, 25.0]
+	},
+	"rows": {
+		"healthy_1": [44, 60, 274, 25],
+		"healthy_2": [37, 73, 265, 25],
+		"anemia": [35, 55, 153, 25],
+		"asthma": [41, 47, 173, 12],
+		"diabetes": [20, 63, 247, 25],
+		"pancreas": [25, 19, 266, 25],
+		"elyse": [19, 54, 273, 25]
+	},
+	"expected_mismatch": {
+		"healthy_1": [],
+		"healthy_2": [],
+		"anemia": ["o2_cells"],
+		"asthma": ["o2_cells", "o2_breath"],
+		"diabetes": ["glucose_cells"],
+		"pancreas": ["glucose_cells", "aa_cells"],
+		"elyse": ["glucose_cells"]
+	}
+}

@@ -1,0 +1,26 @@
+{
+	"public": {
+		"name": "Elyse",
+		"age": 14,
+		"summary": "Elyse says she eats well and sleeps a lot, and she still feels tired all the time.",
+		"journal_seed": 1301,
+		"evidence": [
+			{"id": "sleep_journal", "label": "Sleep journal", "days": 30, "detail": "About 9 hours a night, written every day for a month.", "points_to": "sleep_normal"},
+			{"id": "food_journal", "label": "Food journal", "days": 30, "detail": "6 to 8 starch servings and 2 to 4 protein servings a day, for a month.", "points_to": "diet_normal"},
+			{"id": "one_night", "label": "One night before the visit", "days": 1, "detail": "Slept 7 hours.", "points_to": "sleep_short"},
+			{"id": "one_meal", "label": "Yesterday's meal", "days": 1, "detail": "Ate a lot of starch and still felt tired.", "points_to": "diet_wrong"},
+			{"id": "self_report", "label": "What Elyse said at the first visit", "days": 1, "detail": "Says she ate well, slept a lot and still always felt tired.", "points_to": "something_else"}
+		],
+		"healthy_bands": {
+			"sleep_hours": {"low": 8.0, "high": 10.0, "note": "Most healthy teens sleep 8 to 10 hours a night."},
+			"starch_servings": {"low": 5.0, "high": 8.0, "note": "1,000 healthy 14-year-olds ate 5 to 8 starch servings a day."},
+			"protein_servings": {"low": 1.0, "high": 4.0, "note": "The same group ate 1 to 4 protein servings a day."}
+		}
+	},
+	"locked": {
+		"unlock_feature": "lab_report",
+		"diagnosis": "diabetes",
+		"profile": "diabetes",
+		"lab_report": {"glucose_cells": 19, "aa_cells": 54, "o2_cells": 273, "o2_breath": 25}
+	}
+}

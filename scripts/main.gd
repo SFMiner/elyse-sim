@@ -1,0 +1,8 @@
+extends Control
+## Boot scene: builds the patient shell in code.
+
+
+func _ready() -> void:
+	var shell: CaseShell = CaseShell.new()
+	add_child(shell)
+	print("elyse: boot ok lesson=%s" % GameState.lesson.current_id)
