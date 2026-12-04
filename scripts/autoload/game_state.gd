@@ -2,6 +2,7 @@ extends Node
 ## Holds the case state for the running game. Logic lives in the RefCounted classes it builds.
 
 signal lesson_changed
+signal diagnosis_changed
 
 var lesson: LessonProfile
 var patient: PatientProfile
@@ -38,6 +39,14 @@ func gate() -> Dictionary:
 ## Called by the 2.4 comparison view (a later phase) after each "Run standard test".
 func record_compare_run(profile_id: String) -> void:
 	progress.mark_compare_run(profile_id)
+
+
+## A commit from the rule-out grid. True (and views refresh) only for the supported condition.
+func commit_diagnosis(choice: String) -> bool:
+	var ok: bool = patient.commit_diagnosis(lesson, gate(), choice)
+	if ok:
+		diagnosis_changed.emit()
+	return ok
 
 
 func set_lesson(id: String) -> void:

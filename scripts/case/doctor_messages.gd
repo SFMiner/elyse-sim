@@ -17,10 +17,16 @@ static func load_from(path: String = "res://data/messages.json") -> DoctorMessag
 	return dm
 
 
-func unlocked(lesson: LessonProfile) -> Array:
+## `gate` is the CaseGate result. A message that has a "locked_text" shows it while the gate is shut (the default),
+## so the 2.7 message names no condition, no number and does not say a report is ready until it really is.
+func unlocked(lesson: LessonProfile, gate: Dictionary = {}) -> Array:
 	var out: Array = []
 	for m: Variant in _all:
 		var d: Dictionary = m
 		if lesson.has_feature(String(d.get("unlocks_with", ""))):
-			out.append(d.duplicate(true))
+			var copy: Dictionary = d.duplicate(true)
+			if copy.has("locked_text") and not bool(gate.get("open", false)):
+				copy["text"] = String(copy["locked_text"])
+			copy.erase("locked_text")
+			out.append(copy)
 	return out

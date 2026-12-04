@@ -19,6 +19,8 @@ func _ready() -> void:
 	_root.add_theme_constant_override("separation", 8)
 	add_child(_root)
 	GameState.lesson_changed.connect(rebuild)
+	GameState.diagnosis_changed.connect(rebuild)
+	visibility_changed.connect(rebuild)
 	rebuild()
 
 
@@ -38,7 +40,7 @@ func rebuild() -> void:
 			_add_note("Move cards with Higher and Lower. Evidence from more days of data is better quality.")
 		else:
 			_add_note("Sorted. A month of daily records is stronger than one night or one meal.")
-	for m: Variant in GameState.messages.unlocked(lesson):
+	for m: Variant in GameState.messages.unlocked(lesson, GameState.gate()):
 		_add_message(m)
 	_restore_focus()
 

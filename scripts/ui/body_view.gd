@@ -32,6 +32,7 @@ var _compare_snap: Dictionary = {}
 
 func _ready() -> void:
 	GameState.lesson_changed.connect(rebuild)
+	GameState.diagnosis_changed.connect(rebuild)
 	rebuild()
 
 

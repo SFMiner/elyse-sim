@@ -28,7 +28,8 @@ Godot 4.7.2 web sim for the Amplify Metabolism unit. Design: `Elyse_GDD_v0.2.md`
 - [x] 3.2 EvidencePanel and the 2.4 comparison view in the Body tab (`tests/test_compare.gd`)
 - [x] 3.3 Bottleneck view: first low pathway segment marked in what-if views; at 2.3 the Compare section is the five profile toggles only (`tests/test_bottleneck.gd`)
 - [x] 3.4 Guess the profile (2.6): fixed seeded case lists per hint tier, athlete held back to 3.4 (`tests/test_guess.gd`)
-- [ ] 3.5 Lab Report release, rule-out grid, commit diagnosis (2.7)
+- [x] 3.5 Lab Report release, rule-out grid, commit diagnosis (2.7): the grid never rules out a row, a wrong commit unlocks nothing (`tests/test_ruleout.gd`)
+- [x] Phase 3 milestone: Compare, bottleneck view, guess-the-profile, Lab Report and rule-out grid, tests at expected totals
 - [ ] Phase 4: Chapter 3 (Rest/Jog, mitochondrion, protein repair, athlete profile)
 
 ## Tests

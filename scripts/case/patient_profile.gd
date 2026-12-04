@@ -63,9 +63,12 @@ func can_show_membrane_view(lesson: LessonProfile, gate: Dictionary) -> bool:
 	return _unlocked(lesson, gate) and diagnosis_committed
 
 
-## The player commits to a diagnosis (a condition id). Only possible once the Lab Report is open.
+## The player commits to a diagnosis (a condition id). Only possible once the Lab Report is open, and only the
+## supported condition is accepted: a wrong commit changes nothing and unlocks nothing, so it can be retried.
 func commit_diagnosis(lesson: LessonProfile, gate: Dictionary, choice: String) -> bool:
 	if not _unlocked(lesson, gate) or choice == "":
+		return false
+	if choice != String(_locked.get("diagnosis", "")):
 		return false
 	diagnosis_committed = true
 	return true
