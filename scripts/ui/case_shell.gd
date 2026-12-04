@@ -41,6 +41,7 @@ func _ready() -> void:
 	tabs.add_child(activity)
 	tabs.set_tab_title(activity.get_index(), "Rest / Jog")
 	_activity = activity
+	_update_activity_tab()
 	add_child(tabs)
 	_tabs = tabs
 	_body = body
@@ -63,7 +64,15 @@ func _on_view_requested(target: String) -> void:
 		_body.jump(target)
 
 
+## The Rest / Jog tab exists for the student only once rest_jog unlocks (Lesson 3.1 on, and the sandbox):
+## before that, Chapters 1 and 2 show the same four tabs as ever.
+func _update_activity_tab() -> void:
+	if _tabs != null and _activity != null:
+		_tabs.set_tab_hidden(_activity.get_index(), not GameState.lesson.has_feature("rest_jog"))
+
+
 func _on_lesson_changed() -> void:
+	_update_activity_tab()
 	if _lesson_label != null:
 		_lesson_label.text = GameState.lesson.label()
 

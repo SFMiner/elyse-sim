@@ -7,6 +7,9 @@ extends VBoxContainer
 ## then the modules show a "Hypothetical" label.
 
 const SEED: int = 11
+## The picker bar (Back, the breadcrumb and every view button) must fit 1180 px, so its text is 14 px and the crumb has a fixed width.
+const PICKER_FONT: int = 14
+const CRUMB_WIDTH: float = 300.0
 const MODULE_ORDER: Array[String] = ["digestive", "respiratory", "circulatory"]
 ## Where a lab number comes from, until the bottleneck view picks the exact segment.
 const NUMBER_TARGETS: Dictionary = {"glucose_cells": "digestive", "aa_cells": "digestive", "o2_cells": "circulatory", "o2_breath": "respiratory"}
@@ -20,6 +23,7 @@ var cell_view: TissueCellView = null
 var compare: CompareModel = CompareModel.new()
 var compare_panel: EvidencePanel = null
 var guess_panel: GuessPanel = null
+var mito_view: MitochondrionView = null
 
 var _adapters: Dictionary = {}
 var _holder: Control = null
@@ -50,6 +54,7 @@ func rebuild() -> void:
 	cell_view = null
 	compare_panel = null
 	guess_panel = null
+	mito_view = null
 	_compare_entry_active = false
 	nav.reset()
 	var lesson: LessonProfile = GameState.lesson
@@ -64,10 +69,13 @@ func rebuild() -> void:
 	_bar = HBoxContainer.new()
 	_back = Button.new()
 	_back.text = "Back"
+	_back.add_theme_font_size_override("font_size", PICKER_FONT)
 	_back.pressed.connect(go_back)
 	_bar.add_child(_back)
 	_crumb = Label.new()
-	_crumb.custom_minimum_size = Vector2(260, 0)
+	_crumb.custom_minimum_size = Vector2(CRUMB_WIDTH, 0)
+	_crumb.add_theme_font_size_override("font_size", PICKER_FONT)
+	_crumb.clip_text = true   # a longer crumb must never widen the picker bar past the frame
 	_bar.add_child(_crumb)
 	add_child(_bar)
 	var picks: HBoxContainer = _bar
@@ -116,16 +124,26 @@ func rebuild() -> void:
 		picks.add_child(_pick_button("Guess", "guess"))
 	if lesson.has_feature("cell_input_switches") and cell_view != null:
 		cell_view.enable_switches()
+	if lesson.has_feature("mitochondrion") and cell_view != null:
+		cell_view.enable_inside()
+		cell_view.inside_requested.connect(_on_inside)
+		mito_view = MitochondrionView.new()
+		mito_view.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		mito_view.visible = false
+		_holder.add_child(mito_view)
 	_bind_all()
 	_show_current()
 	if cell_view != null and cell_view.switches_enabled:
 		print("elyse: chapter3 ok switches=yes")
+	if mito_view != null:
+		print("elyse: chapter3 ok mitochondrion=yes")
 	print("elyse: body ok modules=%s tissue=%s" % [",".join(PackedStringArray(built)) if not built.is_empty() else "none", "yes" if tissue else "no"])
 
 
 func _pick_button(text: String, target: String) -> Button:
 	var b: Button = Button.new()
 	b.text = text
+	b.add_theme_font_size_override("font_size", PICKER_FONT)
 	b.pressed.connect(jump.bind(target))
 	return b
 
@@ -224,6 +242,15 @@ func _clear_compare_entry() -> void:
 		_apply_bottleneck({})
 
 
+## "Look inside" on a cell: zoom to the mitochondrion, titled with that cell.
+func _on_inside(cell_id: String) -> void:
+	if mito_view == null:
+		return
+	mito_view.set_cell(cell_view.cell_name(cell_id))
+	mito_view.set_state(0)
+	zoom("mitochondrion")
+
+
 func zoom(target: String) -> void:
 	if nav.zoom_to(target, GameState.lesson):
 		_show_current()
@@ -256,6 +283,8 @@ func _show_current() -> void:
 		compare_panel.visible = (cur == "compare")
 	if guess_panel != null:
 		guess_panel.visible = (cur == "guess")
+	if mito_view != null:
+		mito_view.visible = (cur == "mitochondrion")
 	_crumb.text = nav.breadcrumb()
 	_back.disabled = not nav.can_go_back()
 	# "body" itself shows the first available view so the tab is never empty

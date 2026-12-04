@@ -94,7 +94,7 @@ const STATIONS: Array[Dictionary] = [
 		"name": "Capillaries of Body",
 		"pos": Vector2(329.8, 557.1),
 		"circuit": "body",
-		"info": "In the body's capillaries the cell gives oxygen to the body's cells and picks up carbon dioxide. It turns bluish-purple.",
+		"info": "In the body's capillaries the cell gives oxygen to the body's cells and picks up carbon dioxide. It turns dark red.",
 	},
 	{
 		"name": "Vena Cava",

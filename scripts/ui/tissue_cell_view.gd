@@ -3,6 +3,8 @@ extends Control
 ## The three tissue cells (GDD 4b) side by side: what each one needs (labelled bars, never colour alone) and what is
 ## made inside it. Carbon dioxide and water are drawn only inside the cell, never as something coming in.
 
+signal inside_requested(cell_id: String)
+
 const LABEL_FONT: int = 14
 const SWITCH_HEIGHT: float = 44.0
 const MOLECULES: Array[String] = ["glucose", "oxygen", "amino_acid"]
@@ -20,6 +22,8 @@ var _switches: Dictionary = {}
 var _switch_status: Dictionary = {}
 var _inputs: Dictionary = {}
 var switches_enabled: bool = false
+var inside_enabled: bool = false
+var _inside_buttons: Dictionary = {}
 
 
 func _init() -> void:
@@ -75,6 +79,8 @@ func focus_targets() -> Array[Control]:
 	var out: Array[Control] = []
 	for b: Button in _buttons:
 		out.append(b)
+	for cell_id: String in _inside_buttons:
+		out.append(_inside_buttons[cell_id] as Control)
 	for cell_id: String in _switches:
 		for input_id: String in CellInputs.INPUTS:
 			out.append((_switches[cell_id] as Dictionary)[input_id] as Control)
@@ -112,7 +118,49 @@ func enable_switches() -> void:
 		(_columns[cid] as VBoxContainer).add_child(st)
 		_switch_status[cid] = st
 		_refresh_switches(cid)
-		(_panel_by_id[cid] as Control).custom_minimum_size = Vector2(200, 186)
+		(_panel_by_id[cid] as Control).custom_minimum_size = Vector2(200, 166)
+
+
+## Lesson 3.2: a "Look inside" button beside each cell's About button, opening the mitochondrion. Built once.
+func enable_inside() -> void:
+	if inside_enabled:
+		return
+	inside_enabled = true
+	for i: int in rules.cells.size():
+		var cid: String = String(rules.cells[i]["id"])
+		var about: Button = _buttons[i]
+		var col: VBoxContainer = _columns[cid] as VBoxContainer
+		var at: int = about.get_index()
+		col.remove_child(about)
+		var row: HBoxContainer = HBoxContainer.new()
+		row.add_theme_constant_override("separation", 4)
+		about.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		about.custom_minimum_size = Vector2(0, 44)
+		row.add_child(about)
+		var inside: Button = Button.new()
+		inside.text = "Look inside"
+		inside.custom_minimum_size = Vector2(110, 44)
+		inside.set_meta("key", "inside_" + cid)
+		inside.pressed.connect(_on_inside_pressed.bind(cid))
+		row.add_child(inside)
+		_inside_buttons[cid] = inside
+		col.add_child(row)
+		col.move_child(row, at)
+
+
+func _on_inside_pressed(cell_id: String) -> void:
+	inside_requested.emit(cell_id)
+
+
+func cell_name(cell_id: String) -> String:
+	for c: Dictionary in rules.cells:
+		if String(c["id"]) == cell_id:
+			return String(c["name"])
+	return "cell"
+
+
+func inside_button(cell_id: String) -> Button:
+	return _inside_buttons[cell_id] as Button
 
 
 func switch_button(cell_id: String, input_id: String) -> Button:
@@ -185,12 +233,13 @@ class _CellPanel extends Control:
 			draw_string(font, Vector2(glow.end.x + 6.0, y + 14.0), "yes" if releasing else "none", HORIZONTAL_ALIGNMENT_LEFT, -1, TissueCellView.LABEL_FONT, Color("#1B1B1B"))
 			y += 20.0
 		if releasing:
+			var one_line: bool = not inputs.is_empty()   # with the switches the label and icons share a line
 			draw_string(font, Vector2(10, y + 18.0), "Made inside:", HORIZONTAL_ALIGNMENT_LEFT, -1, TissueCellView.LABEL_FONT, Color("#1B1B1B"))
-			var x: float = 10.0
+			var x: float = 104.0 if one_line else 10.0
 			for mid2: String in ["carbon_dioxide", "water"]:
 				var tex: Texture2D = textures[mid2]
 				var ts: Vector2 = tex.get_size() * 0.5
-				draw_texture_rect(tex, Rect2(x, y + (26.0 if inputs.is_empty() else 22.0), ts.x, ts.y), false)
+				draw_texture_rect(tex, Rect2(x, y + (2.0 if one_line else 26.0), ts.x, ts.y), false)
 				x += ts.x + 10.0
 		else:
 			draw_string(font, Vector2(10, y + 18.0), "Nothing is made inside.", HORIZONTAL_ALIGNMENT_LEFT, w - 16, TissueCellView.LABEL_FONT, Color("#1B1B1B"))

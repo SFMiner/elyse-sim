@@ -2,7 +2,7 @@ extends SceneTree
 ## Lesson 3.1 (Phase 4 step 2): the Rest / Jog model and panel, the heart and breath gauges, the cell "remove an input"
 ## switches, Elyse's neutral and record-at-diagnosis views, the Patient-side button, layout at both Body-tab heights.
 
-const EXPECTED_CHECKS: int = 75
+const EXPECTED_CHECKS: int = 76
 const FIXTURE_CODE: String = "ActivityFixture1234"
 const CONDITIONS: Array[String] = ["diabetes", "anemia", "pancreas", "asthma", "pancreas injury"]
 const BANNED_WORDS: Array[String] = ["atp", "ribosome", "glycolysis", "energy transfer", "energy stored", "energy storage"]
@@ -216,6 +216,28 @@ func _scene_checks() -> void:
 	var body: Node = main.find_child("Body", true, false)
 	var tab: Node = main.find_child("RestJog", true, false)
 	_check(tab != null and tab.panel == null and not body.cell_view.switches_enabled, "scene: no Rest / Jog panel and no cell switches before Lesson 3.1")
+	# the tab is absent (hidden, not shown locked) before rest_jog unlocks: tested over the whole lesson list
+	var lessons: LessonProfile = LessonProfile.load_from()
+	var tab_rule_ok: bool = true
+	var visible_counts: Dictionary = {}
+	var tabs0: TabContainer = body.get_parent() as TabContainer
+	for lid: String in ["1_2", "1_3", "2_1", "2_2", "2_3", "2_4", "2_5", "2_6", "2_7", "3_1", "3_2", "3_3", "3_4", "3_5", "sandbox"]:
+		gs.set_lesson(lid)
+		await process_frame
+		lessons.set_lesson(lid)
+		var shown: int = 0
+		for i: int in tabs0.get_tab_count():
+			if not tabs0.is_tab_hidden(i):
+				shown += 1
+		visible_counts[lid] = shown
+		tab_rule_ok = tab_rule_ok and (not tabs0.is_tab_hidden(tab.get_index())) == lessons.has_feature("rest_jog")
+	var early_ok: bool = true
+	for lid2: String in ["1_2", "1_3", "2_1", "2_2", "2_3", "2_4", "2_5", "2_6", "2_7"]:
+		early_ok = early_ok and int(visible_counts[lid2]) == 4
+	var late_ok: bool = true
+	for lid3: String in ["3_1", "3_2", "3_3", "3_4", "3_5", "sandbox"]:
+		late_ok = late_ok and int(visible_counts[lid3]) == 5
+	_check(tab_rule_ok and early_ok and late_ok, "scene: the Rest / Jog tab is hidden in every lesson before rest_jog unlocks (Chapters 1 and 2 show four tabs) and shown from 3.1 and in the sandbox")
 	gs.set_lesson("3_1")
 	await process_frame
 	await process_frame
@@ -229,7 +251,7 @@ func _scene_checks() -> void:
 	for n: Node in body.find_children("*", "Button", true, false):
 		picker_texts.append((n as Button).text)
 	_check(not picker_texts.has("Rest / Jog") and body.get_combined_minimum_size().x <= 1180.0, "scene: the Body tab's picker gets no new button, and the Body tab still fits 1180 px wide (%.0f)" % body.get_combined_minimum_size().x)
-	_check(tabs.get_tab_count() == 5 and tabs.get_tab_title(tab.get_index()) == "Rest / Jog", "scene: Rest / Jog is the fifth tab (a second picker row failed the height check)")
+	_check(tabs.get_tab_count() == 5 and tabs.get_tab_title(tab.get_index()) == "Rest / Jog" and not tabs.is_tab_hidden(tab.get_index()), "scene: Rest / Jog is the fifth tab (a second picker row failed the height check)")
 	tabs.current_tab = tab.get_index()
 	await process_frame
 	await process_frame

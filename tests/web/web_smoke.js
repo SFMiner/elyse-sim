@@ -105,6 +105,24 @@ async function boot(browser, query) {
 	await s.page.waitForTimeout(500);
 	check((await s.page.evaluate(() => window.leaveCount)) === leaves31 + 1, 'lesson 3.1: Escape sends exactly one sims:leave-game');
 	await s.ctx.close();
+	// Lesson 3.2: the mitochondrion atom view builds and steps in the lean web template.
+	s = await boot(browser, 'lesson=3_2');
+	check(s.logs.some(l => l.includes('elyse: chapter3 ok mitochondrion=yes')), 'lesson 3.2: the mitochondrion view is built');
+	await s.page.click('#game', { position: { x: 358, y: 51 } });
+	await s.page.waitForTimeout(600);
+	await s.page.click('#game', { position: { x: 984, y: 82 } });
+	await s.page.waitForTimeout(600);
+	await s.page.click('#game', { position: { x: 330, y: 303 } });
+	await s.page.waitForTimeout(800);
+	await (await s.page.$('#game')).screenshot({ path: `${shots}/web-elyse-3_2-before.png` });
+	await s.page.click('#game', { position: { x: 634, y: 123 } });
+	await s.page.waitForTimeout(500);
+	await s.page.click('#game', { position: { x: 634, y: 123 } });
+	await s.page.waitForTimeout(800);
+	check(s.logs.some(l => l.includes('elyse: mitochondrion step 3')), 'lesson 3.2: Look inside, then Next step twice, reaches the After step');
+	await (await s.page.$('#game')).screenshot({ path: `${shots}/web-elyse-3_2-after.png` });
+	check(s.errors.length === 0 && !s.logs.some(l => l.includes('SCRIPT ERROR')), 'lesson 3.2: no console error or SCRIPT ERROR' + (s.errors.length ? ': ' + s.errors.join(' | ') : ''));
+	await s.ctx.close();
 	// The diagnosis safeguard: at 2.7 and in the sandbox, no code and a wrong code both leave Elyse's results locked.
 	for (const [q, label] of [['lesson=2_7', 'lesson=2_7 with no release code'], ['lesson=2_7&release=WrongCodeWrongCode12', 'lesson=2_7 with a wrong release code'],
 			['lesson=sandbox', 'lesson=sandbox with no release code'], ['lesson=3_5&mode=projection&release=WrongCodeWrongCode12', 'projection with a wrong release code'],

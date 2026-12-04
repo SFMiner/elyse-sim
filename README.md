@@ -32,7 +32,7 @@ Godot 4.7.2 web sim for the Amplify Metabolism unit. Design: `Elyse_GDD_v0.2.md`
 - [x] Phase 3 milestone: Compare, bottleneck view, guess-the-profile, Lab Report and rule-out grid, tests at expected totals
 - [x] 4.1 EnergyBalance (need, available fuel and oxygen, release, limiter), `AtomLedger`, `data/activity.json` (`tests/test_energy.gd`)
 - [x] 4.2 Rest/Jog tab, heart and breath gauges, cell input switches (3.1; `tests/test_activity.gd`)
-- [ ] 4.3 Mitochondrion atom view (3.2)
+- [x] 4.3 Mitochondrion atom view, Look inside from each cell, constant atom counter (3.2; `tests/test_atoms.gd`)
 - [ ] 4.4 Protein repair (3.3)
 - [ ] 4.5 Athlete profile, case-closed line, limiting-factor puzzle (3.4 to 3.5)
 - [ ] Phase 4: Chapter 3 (Rest/Jog, mitochondrion, protein repair, athlete profile)
