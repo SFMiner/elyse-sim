@@ -5,6 +5,8 @@ extends VBoxContainer
 ## with five toggle buttons (the lean web template has no OptionButton). Every number is a button (44 px) that asks to zoom to where that measure comes from.
 ## Condition profiles here are what-if tests, labelled hypothetical; Elyse's own results are never shown here.
 
+## At Lesson 2.3 only the five profile toggles exist (overlay_only): choosing one asks to open that profile's view.
+signal profile_chosen(profile_id: String)
 signal run_finished(profile_id: String)
 signal number_pressed(measure: String, profile_id: String, run_index: int)
 
@@ -15,6 +17,7 @@ const TAG_FONT: int = 12
 const NAME_FONT: int = 13
 
 var model: CompareModel = CompareModel.new()
+var overlay_only: bool = false
 
 var _pick_buttons: Dictionary = {}
 var _group: ButtonGroup = ButtonGroup.new()
@@ -27,7 +30,8 @@ var _tag_labels: Array[Label] = []
 var _header_labels: Array[Label] = []
 
 
-func _init(p_model: CompareModel = null) -> void:
+func _init(p_model: CompareModel = null, p_overlay_only: bool = false) -> void:
+	overlay_only = p_overlay_only
 	if p_model != null:
 		model = p_model
 
@@ -49,6 +53,14 @@ func _ready() -> void:
 		bar.add_child(pb)
 		_pick_buttons[id] = pb
 	_show_pick()
+	if overlay_only:
+		add_child(bar)
+		_status = Label.new()
+		_status.add_theme_font_size_override("font_size", NAME_FONT)
+		_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_status.text = "Choose a profile to see how it changes the body. These are what-if views, not Elyse."
+		add_child(_status)
+		return
 	_run_button = Button.new()
 	_run_button.text = "Run standard test"
 	_run_button.custom_minimum_size = Vector2(170, 44)
@@ -76,8 +88,9 @@ func focus_targets() -> Array[Control]:
 	var out: Array[Control] = []
 	for id: String in CompareModel.PROFILES:
 		out.append(_pick_buttons[id] as Control)
-	out.append(_run_button)
-	out.append(_again_button)
+	if _run_button != null:
+		out.append(_run_button)
+		out.append(_again_button)
 	for b: Button in _number_buttons:
 		out.append(b)
 	return out
@@ -123,6 +136,8 @@ func press_run_another() -> void:
 func _on_picked(id: String) -> void:
 	model.select(id)
 	_show_pick()
+	if overlay_only:
+		profile_chosen.emit(id)
 
 
 func _show_pick() -> void:

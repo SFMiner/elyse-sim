@@ -26,8 +26,8 @@ Godot 4.7.2 web sim for the Amplify Metabolism unit. Design: `Elyse_GDD_v0.2.md`
 - [x] Phase 2 milestone: all of the above, tests at expected totals
 - [x] 3.1 Carried-over fixes: respiratory dotted outline, membrane caption, above-tolerance test (`PLAN_PHASE3.md`)
 - [x] 3.2 EvidencePanel and the 2.4 comparison view in the Body tab (`tests/test_compare.gd`)
-- [x] 3.3 Bottleneck view: first low pathway segment marked in what-if views (`tests/test_bottleneck.gd`)
-- [ ] 3.4 Guess the profile (2.6)
+- [x] 3.3 Bottleneck view: first low pathway segment marked in what-if views; at 2.3 the Compare section is the five profile toggles only (`tests/test_bottleneck.gd`)
+- [x] 3.4 Guess the profile (2.6): fixed seeded case lists per hint tier, athlete held back to 3.4 (`tests/test_guess.gd`)
 - [ ] 3.5 Lab Report release, rule-out grid, commit diagnosis (2.7)
 - [ ] Phase 4: Chapter 3 (Rest/Jog, mitochondrion, protein repair, athlete profile)
 

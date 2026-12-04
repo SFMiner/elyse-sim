@@ -2,7 +2,7 @@ extends SceneTree
 ## The bottleneck view: the first below-healthy pathway segment per profile, where it is drawn, and the rule
 ## that it is only ever drawn in a hypothetical view (never in an Elyse-bound one, including after she is committed).
 
-const EXPECTED_CHECKS: int = 38
+const EXPECTED_CHECKS: int = 48
 const FIXTURE_CODE: String = "GateFixtureCode7890"
 var _pass: int = 0
 var _fail: int = 0
@@ -20,6 +20,7 @@ func _init() -> void:
 	await process_frame
 	_map_checks()
 	await _scene_checks()
+	await _overlay_checks()
 	print("bottleneck tests: %d passed, %d failed (expected total %d)" % [_pass, _fail, EXPECTED_CHECKS])
 	quit(1 if (_fail > 0 or _pass != EXPECTED_CHECKS) else 0)
 
@@ -186,4 +187,76 @@ func _scene_checks() -> void:
 	await process_frame
 	_check(body.gate_view.visible and not body.gate_view.caption_text().contains("narrowest") and body.gate_view.caption_clear() and not body.gate_view.hypothetical, "elyse: her membrane view has the plain caption and no what-if flag")
 	gs.lesson.projection = false
+	main.queue_free()
+
+
+## Lesson 2.3: the Compare section has only the five profile toggles. Choosing one opens the module where that
+## profile's first low point is, drawn from its standard run, marked and labelled hypothetical.
+func _overlay_checks() -> void:
+	var gs: Node = root.get_node("GameState")
+	gs.progress = ProgressStore.new("")
+	gs.release = CaseGate.load_release()
+	gs.lesson.release_code = ""
+	gs.lesson.projection = false
+	gs.patient = PatientProfile.load_from()
+	var main: Node = load("res://Main.tscn").instantiate()
+	root.size = Vector2i(1180, 500)
+	root.add_child(main)
+	await process_frame
+	gs.set_lesson("2_3")
+	await process_frame
+	await process_frame
+	var body: Node = main.find_child("Body", true, false)
+	var tabs: TabContainer = body.get_parent() as TabContainer
+	tabs.current_tab = body.get_index()
+	var panel: EvidencePanel = body.compare_panel
+	_check(panel != null and panel.overlay_only, "2.3: the Compare section exists, in toggles-only mode")
+	body.jump("compare")
+	await process_frame
+	var texts: Array[String] = []
+	for n: Node in panel.find_children("*", "BaseButton", true, false):
+		var bb: BaseButton = n as BaseButton
+		if not (bb.has_meta("key") and String(bb.get_meta("key")).begins_with("pick_")):
+			texts.append((bb as Button).text)
+	_check(texts.is_empty() and panel.run_button() == null and panel.again_button() == null and panel.number_buttons().is_empty(), "2.3 guard: only the five profile toggles exist, no run buttons, no numbers")
+	var banned: int = 0
+	for cls: String in ["Slider", "SpinBox", "LineEdit", "TextEdit", "Timer", "CheckBox", "CheckButton", "Tree", "ItemList", "GridContainer"]:
+		banned += panel.find_children("*", cls, true, false).size()
+	_check(banned == 0 and panel.focus_targets().size() == 5, "2.3 guard: no entry fields, timers or number grid; five keyboard targets")
+	gs.progress.mark_sort_done()
+	for id: String in ProgressStore.CONDITIONS:
+		gs.progress.mark_condition_opened(id)
+	var at23: Dictionary = {}
+	var expect: Dictionary = {"asthma": "respiratory", "anemia": "circulatory", "diabetes": "membrane", "pancreas": "digestive"}
+	for id: String in ["asthma", "anemia", "diabetes", "pancreas"]:
+		panel.pick_button(id).pressed.emit()
+		await process_frame
+		at23[id] = body.nav.current()
+		var marked: bool = not body.gate_view.bottleneck().is_empty() if body.nav.current() == "membrane" else not body.adapter(body.nav.current()).bottleneck().is_empty()
+		_check(body.nav.current() == expect[id] and marked and String(body.resolved["profile"]) == id and bool(body.resolved["hypothetical"]), "2.3: %s opens the %s view, marked, drawn with that profile and hypothetical" % [id, expect[id]])
+		body.go_back()
+		await process_frame
+	_check(gs.progress.compare_runs.is_empty() and not gs.progress.is_complete(), "2.3: opening all four profiles earns no comparison run and is_complete() stays false")
+	panel.pick_button("healthy").pressed.emit()
+	await process_frame
+	var any_mark: bool = false
+	for id2: String in ["digestive", "respiratory", "circulatory"]:
+		any_mark = any_mark or not body.adapter(id2).bottleneck().is_empty()
+	_check(body.nav.current() == "digestive" and not any_mark and not bool(body.resolved["hypothetical"]), "2.3: Healthy is the plain healthy view, unmarked and not flagged hypothetical")
+	# 2.4: clicking the profile's primary number opens the same module as the 2.3 toggle did
+	body.go_back()
+	gs.set_lesson("2_4")
+	await process_frame
+	await process_frame
+	body = main.find_child("Body", true, false)
+	body.jump("compare")
+	await process_frame
+	var same: bool = true
+	for id3: String in ["asthma", "anemia", "diabetes", "pancreas"]:
+		_press(body.compare_panel, id3, String(BottleneckMap.PRIMARY_MEASURE[id3]))
+		await process_frame
+		same = same and body.nav.current() == at23[id3]
+		body.go_back()
+		await process_frame
+	_check(same and not body.compare_panel.overlay_only and body.compare_panel.run_button() != null, "2.4: the primary number opens the same module as the 2.3 toggle, and the run buttons are back")
 	main.queue_free()

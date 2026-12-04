@@ -19,6 +19,7 @@ var gate_view: TissueGateView = null
 var cell_view: TissueCellView = null
 var compare: CompareModel = CompareModel.new()
 var compare_panel: EvidencePanel = null
+var guess_panel: GuessPanel = null
 
 var _adapters: Dictionary = {}
 var _holder: Control = null
@@ -47,6 +48,7 @@ func rebuild() -> void:
 	gate_view = null
 	cell_view = null
 	compare_panel = null
+	guess_panel = null
 	_compare_entry_active = false
 	nav.reset()
 	var lesson: LessonProfile = GameState.lesson
@@ -96,14 +98,21 @@ func rebuild() -> void:
 		_holder.add_child(cell_view)
 		for pair: Array in TISSUE_BUTTONS:
 			picks.add_child(_pick_button(String(pair[1]), String(pair[0])))
-	if lesson.has_feature("standard_test"):
-		compare_panel = EvidencePanel.new(compare)
+	if lesson.has_feature("standard_test") or lesson.has_feature("condition_overlays"):
+		compare_panel = EvidencePanel.new(compare, not lesson.has_feature("standard_test"))
+		compare_panel.profile_chosen.connect(_on_profile_chosen)
 		compare_panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		compare_panel.visible = false
 		compare_panel.run_finished.connect(GameState.record_compare_run)
 		compare_panel.number_pressed.connect(_on_number)
 		_holder.add_child(compare_panel)
 		picks.add_child(_pick_button("Compare", "compare"))
+	if lesson.has_feature("guess_profile"):
+		guess_panel = GuessPanel.new(GuessModel.new(lesson.hint_tier, lesson))
+		guess_panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		guess_panel.visible = false
+		_holder.add_child(guess_panel)
+		picks.add_child(_pick_button("Guess", "guess"))
 	_bind_all()
 	_show_current()
 	print("elyse: body ok modules=%s tissue=%s" % [",".join(PackedStringArray(built)) if not built.is_empty() else "none", "yes" if tissue else "no"])
@@ -157,12 +166,28 @@ func _on_number(measure: String, profile_id: String, run_index: int) -> void:
 	for r: Dictionary in compare.runs:
 		if String(r["profile"]) == profile_id and int(r["index"]) == run_index:
 			run = r
-	var info: Dictionary = {}
-	if not run.is_empty():
-		var runner: TrialRunner = CompareModel.runner()
-		var snap: Dictionary = run["snap"]
-		info = BottleneckMap.for_measure(measure, runner.first_below_segments(snap), runner.mismatches(snap))
-		_compare_snap = snap
+	if run.is_empty():
+		return
+	_open_what_if(measure, profile_id, run["snap"])
+
+
+## Lesson 2.3: a profile was chosen with no run behind it. Opens the module where that profile's first low point is,
+## drawn from the profile's own standard run (the first seed), with the marking. Healthy is the plain healthy view.
+func _on_profile_chosen(profile_id: String) -> void:
+	if profile_id == "healthy" or not BottleneckMap.PRIMARY_MEASURE.has(profile_id):
+		_clear_compare_entry()
+		if nav.jump_to("compare", GameState.lesson):
+			nav.zoom_to(MODULE_ORDER[0], GameState.lesson)
+		_show_current()
+		return
+	var snap: Dictionary = CompareModel.runner().run_standard_test(profile_id, CompareModel.SEEDS[0])
+	_open_what_if(String(BottleneckMap.PRIMARY_MEASURE[profile_id]), profile_id, snap)
+
+
+func _open_what_if(measure: String, profile_id: String, snap: Dictionary) -> void:
+	var runner: TrialRunner = CompareModel.runner()
+	var info: Dictionary = BottleneckMap.for_measure(measure, runner.first_below_segments(snap), runner.mismatches(snap))
+	_compare_snap = snap
 	var target: String = String(info["view"]) if not info.is_empty() else String(NUMBER_TARGETS.get(measure, "digestive"))
 	_compare_entry_active = true
 	entry = {"mode": "hypothetical", "profile": profile_id}
@@ -222,6 +247,8 @@ func _show_current() -> void:
 		cell_view.visible = (cur == "tissue_cell")
 	if compare_panel != null:
 		compare_panel.visible = (cur == "compare")
+	if guess_panel != null:
+		guess_panel.visible = (cur == "guess")
 	_crumb.text = nav.breadcrumb()
 	_back.disabled = not nav.can_go_back()
 	# "body" itself shows the first available view so the tab is never empty

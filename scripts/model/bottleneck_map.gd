@@ -6,6 +6,9 @@ extends RefCounted
 
 const MEASURE_MOLECULE: Dictionary = {"glucose_cells": "glucose", "aa_cells": "aa", "o2_cells": "o2", "o2_breath": "o2"}
 
+## The measure whose first low point opens a profile's view at Lesson 2.3 (before any numbers are on screen).
+const PRIMARY_MEASURE: Dictionary = {"asthma": "o2_breath", "anemia": "o2_cells", "diabetes": "glucose_cells", "pancreas": "aa_cells"}
+
 ## stage -> where it is drawn. `regions` are the map regions of that module (empty: the whole view).
 const SEGMENTS: Dictionary = {
 	"digestion": {"view": "digestive", "regions": ["pancreas"], "label": "breaking the food down (the enzymes)"},

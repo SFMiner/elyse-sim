@@ -72,7 +72,7 @@ func _model_checks() -> void:
 	_check(CompareModel.tag("glucose_cells", 19.0) == "below healthy" and CompareModel.grid_word("glucose_cells", 19.0) == "no", "tags: 19 glucose is below healthy and 'no'")
 	_check(CompareModel.grid_word("aa_cells", 54.0) == "yes", "tags: 54 amino acids matches healthy (the tuning pin)")
 	var nav: ZoomNav = ZoomNav.new()
-	_check(not nav.zoom_to("compare", _lesson("2_3")) and nav.zoom_to("compare", _lesson("2_4")), "nav: Compare opens at Lesson 2.4, not before")
+	_check(not nav.zoom_to("compare", _lesson("2_2")) and nav.zoom_to("compare", _lesson("2_3")) and nav.zoom_to("compare", _lesson("2_4")), "nav: Compare opens at Lesson 2.3 (toggles only) and 2.4, not before")
 
 
 func _layout_checks() -> void:
@@ -139,11 +139,11 @@ func _scene_checks() -> void:
 	root.size = Vector2i(1180, 500)
 	root.add_child(main)
 	await process_frame
-	gs.set_lesson("2_3")
+	gs.set_lesson("2_2")
 	await process_frame
 	await process_frame
 	var body: Node = main.find_child("Body", true, false)
-	_check(body.compare_panel == null, "scene: no Compare section before Lesson 2.4")
+	_check(body.compare_panel == null, "scene: no Compare section before Lesson 2.3")
 	gs.set_lesson("2_4")
 	await process_frame
 	await process_frame

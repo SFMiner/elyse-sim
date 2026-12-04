@@ -6,9 +6,9 @@ extends RefCounted
 ## neutral healthy profile until Elyse's results are released and committed. A condition profile is drawn only
 ## in a view flagged hypothetical, and that view is labelled.
 
-const TARGETS: Array[String] = ["body", "compare", "digestive", "respiratory", "circulatory", "villus", "alveolus", "membrane", "tissue_cell"]
+const TARGETS: Array[String] = ["body", "compare", "guess", "digestive", "respiratory", "circulatory", "villus", "alveolus", "membrane", "tissue_cell"]
 const NAMES: Dictionary = {
-	"body": "Body", "compare": "Compare", "digestive": "Digestive system", "respiratory": "Respiratory system", "circulatory": "Circulatory system",
+	"body": "Body", "compare": "Compare", "guess": "Guess the profile", "digestive": "Digestive system", "respiratory": "Respiratory system", "circulatory": "Circulatory system",
 	"villus": "Villus", "alveolus": "Alveolus", "membrane": "Cell membrane", "tissue_cell": "Tissue cells",
 }
 const TISSUE_TARGETS: Array[String] = ["villus", "alveolus", "membrane", "tissue_cell"]
@@ -33,7 +33,10 @@ func zoom_to(target: String, lesson: LessonProfile) -> bool:
 	if not TARGETS.has(target) or target == "body":
 		return false
 	if target == "compare":
-		if not lesson.has_feature("standard_test"):
+		if not lesson.has_feature("standard_test") and not lesson.has_feature("condition_overlays"):
+			return false
+	elif target == "guess":
+		if not lesson.has_feature("guess_profile"):
 			return false
 	elif TISSUE_TARGETS.has(target) and not lesson.has_feature("tissue_gates"):
 		return false

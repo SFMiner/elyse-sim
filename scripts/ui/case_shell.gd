@@ -3,6 +3,7 @@ extends VBoxContainer
 ## Header plus the three case-file tabs. Escape, or Tab past the last control, leaves the game.
 
 var _exit_button: Button
+var _lesson_label: Label = null
 
 
 func _ready() -> void:
@@ -37,7 +38,13 @@ func _ready() -> void:
 	_exit_button.text = "Leave game (Esc)"
 	_exit_button.pressed.connect(SkHost.leave_game)
 	add_child(_exit_button)
-	GameState.lesson_changed.connect(func() -> void: lesson_label.text = GameState.lesson.label())
+	_lesson_label = lesson_label
+	GameState.lesson_changed.connect(_on_lesson_changed)
+
+
+func _on_lesson_changed() -> void:
+	if _lesson_label != null:
+		_lesson_label.text = GameState.lesson.label()
 
 
 func _input(event: InputEvent) -> void:
