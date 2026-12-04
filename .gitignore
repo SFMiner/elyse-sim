@@ -1,0 +1,6 @@
+.godot/
+build/
+shots/
+*.pdf
+*Name clash*
+*Edit conflict*
