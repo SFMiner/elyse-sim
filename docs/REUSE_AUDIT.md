@@ -26,3 +26,21 @@ Findings that change the plan:
 7. SimKit 0.5.0 (4.7): use `core/` (session, clock, a11y, focus ring, host, view scaler, theme), `ui/` (shell, transport bar), `viz/` (gauge, line graph), `deploy/` (export_web.sh, shell.html, web_smoke.js). Its `SkClock` and `SkSession` may overlap with the model's tick design; to be checked in Phase 1b.
 
 Not yet checked (carry into 1b): `main.gd` bodies, the runtime behaviour of each module on 4.7.2 (play each in a windowed scratch copy), the Sims-site `SPEC.md` (needed for fix 2), and the 4.7.2 adv lean template's coverage of the draw calls above.
+
+## Addendum (Phase 2 step 1): windowed playthrough on 4.7.2
+
+Method: each sim copied (no `.godot`) to a scratch folder, imported once with `--headless --editor --quit-after 250`, then run **windowed** (`--path . --script shot.gd`, 1280x720, the sims' own size). The script instantiated `scenes/main.tscn`, waited 30 frames, saved a screenshot, sent Space (Play), waited 6 s on the clock, saved a second screenshot, and quit. I looked at the second frame of each. Limits: Play ran for 6 s only, so I did not watch a full Step/Play loop to the end, did not use the Quiz tabs (dropped from our scope), and did not test the mouse, Tab order or Full screen.
+
+| | Baby Carrot | Breath | Red Blood Cell |
+|---|---|---|---|
+| Exit code | 0 | 0 | 0 |
+| Log lines matching `ERROR` / `SCRIPT ERROR` / `Parse Error` | 0 | 0 | 0 |
+| Screen after 6 s | Map, 12 labels, Explore panel, route list. Mouth step shown. | Map, 11 labels, Breath panel, gas particles visible at the nose. | Map, 10 labels, route list, a moving cell on the Right Ventricle. |
+| Draw calls on the 4.7.2 re-test list | rendered | rendered | rendered |
+
+Things the frames show that matter for the port:
+1. All three run on 4.7.2 with no engine errors. The 4.7 re-test list from the first audit produced no failures in a desktop run. It still says nothing about the lean **web** template; the browser module gallery in `PLAN_PHASE2.md` §5 covers that.
+2. Circulation uses red and blue for oxygen-rich and oxygen-poor blood, plus a **purple** swatch for "Oxygen-poor" in the panel. Our palette reserves blue `#0072B2` for oxygen and violet `#4B2E83` for the respiratory overlay, so this module's colours conflict with ours. The adapter must recolour it and use our labels and patterns, not red/blue alone.
+3. Each sim draws its own title, tab buttons (Explore/Quiz), transport buttons and its own text panel, in a 1280x720 layout. The adapter takes only the map view, so none of that ships. Our shell supplies the frame, size 1180x500.
+4. Label boxes in the carrot and breath maps overlap the figure at 1280x720; at 1180x500 they will need checking in the adapter slice.
+5. Art authorship and licence are still unstated for all three (Sean to confirm), as in finding 3 above.

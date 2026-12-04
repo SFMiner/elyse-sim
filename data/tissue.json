@@ -1,0 +1,48 @@
+{
+	"opening_limit": 24,
+	"molecules": [
+		{"id": "water", "name": "Water", "size": 6, "image": "water", "made_inside": true, "breaks_into": ""},
+		{"id": "oxygen", "name": "Oxygen", "size": 8, "image": "oxygen", "made_inside": false, "breaks_into": ""},
+		{"id": "carbon_dioxide", "name": "Carbon dioxide", "size": 10, "image": "carbon_dioxide", "made_inside": true, "breaks_into": ""},
+		{"id": "glucose", "name": "Glucose", "size": 16, "image": "glucose", "made_inside": false, "breaks_into": ""},
+		{"id": "amino_acid", "name": "Amino acid", "size": 20, "image": "amino_acid", "made_inside": false, "breaks_into": ""},
+		{"id": "protein", "name": "Protein", "size": 32, "image": "protein", "made_inside": false, "breaks_into": "amino acids"},
+		{"id": "starch", "name": "Starch", "size": 48, "image": "starch", "made_inside": false, "breaks_into": "glucose"}
+	],
+	"gates": {
+		"villus": {
+			"name": "Villus", "place": "the wall of the small intestine", "into": "the blood",
+			"in": ["water", "glucose", "amino_acid"], "out": [],
+			"about": "A villus is a tiny finger on the wall of the small intestine. Digested food passes through its thin wall into the blood."
+		},
+		"alveolus": {
+			"name": "Alveolus", "place": "the end of an airway in the lung", "into": "the blood",
+			"in": ["oxygen"], "out": ["carbon_dioxide"],
+			"about": "An alveolus is a tiny air sac at the end of an airway. Oxygen passes into the blood and carbon dioxide passes out."
+		},
+		"membrane": {
+			"name": "Cell membrane", "place": "the edge of a cell", "into": "the cell",
+			"in": ["oxygen", "glucose", "amino_acid"], "out": ["carbon_dioxide", "water"],
+			"about": "The cell membrane is the edge of a cell. Small molecules the cell needs pass in. Carbon dioxide and water are made inside the cell and pass out."
+		}
+	},
+	"cells": [
+		{
+			"id": "brain", "name": "Brain cell",
+			"about": "Always busy. It uses a lot of glucose and oxygen.",
+			"demand": {"glucose": 3, "oxygen": 3, "amino_acid": 1}
+		},
+		{
+			"id": "leg_muscle", "name": "Leg-muscle cell",
+			"about": "Uses glucose and oxygen when the leg works, and amino acids for routine repair.",
+			"demand": {"glucose": 2, "oxygen": 2, "amino_acid": 1}
+		},
+		{
+			"id": "arm_muscle_injured", "name": "Injured arm-muscle cell",
+			"about": "Needs extra amino acids to repair itself, as well as glucose and oxygen.",
+			"demand": {"glucose": 2, "oxygen": 2, "amino_acid": 3}
+		}
+	],
+	"demand_words": ["None", "Low", "Medium", "High"],
+	"made_inside_text": "Carbon dioxide and water are made inside cells. They never come in from outside."
+}

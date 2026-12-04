@@ -135,6 +135,8 @@ func snapshot() -> Dictionary:
 		"tick": tick,
 		"ticks_total": ticks_total,
 		"done": is_done(),
+		"rbc_factor": profile.rbc,
+		"o2_per_cell": _t["o2_carried"] / maxf(profile.rbc, 0.0001),
 		"measures": m,
 		"stages": stages,
 		"plasma_glucose": _plasma_glucose,

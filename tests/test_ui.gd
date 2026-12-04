@@ -129,10 +129,25 @@ func _days(gs: Node, id: String) -> int:
 	return -1
 
 
+## All label and button text under `node`, except the Body tab: it names molecules for everyone (the tissue gates),
+## and its neutrality for Elyse is checked in test_gates.gd and test_adapters.gd.
 func _all_text(node: Node) -> String:
 	var s: String = ""
 	for n: Node in node.find_children("*", "Label", true, false):
-		s += (n as Label).text + "\n"
+		if not _in_body_tab(n):
+			s += (n as Label).text + "
+"
 	for n: Node in node.find_children("*", "Button", true, false):
-		s += (n as Button).text + "\n"
+		if not _in_body_tab(n):
+			s += (n as Button).text + "
+"
 	return s
+
+
+func _in_body_tab(n: Node) -> bool:
+	var p: Node = n.get_parent()
+	while p != null:
+		if p.name == "Body":
+			return true
+		p = p.get_parent()
+	return false

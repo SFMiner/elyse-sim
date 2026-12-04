@@ -18,7 +18,12 @@ Godot 4.7.2 web sim for the Amplify Metabolism unit. Design: `Elyse_GDD_v0.2.md`
 - [x] Art: Elyse home-illustration pilot and molecule set (VectorCraft), molecule colours reserved
 - [x] 1d Diagnosis safeguard: teacher release code plus earned progress (`CaseGate`, `ProgressStore`, `tests/test_gate.gd`, `docs/RELEASE_CODE.md`)
 - [ ] 1d follow-up: earned-progress test through the real 2.4 comparison view (the view arrives in a later phase)
-- [ ] Phase 2: import three anatomy modules, tissue gates, tissue cells
+- [x] 2.0 Windowed playthrough of the three Journey modules on 4.7.2 (`docs/REUSE_AUDIT.md` addendum)
+- [x] 2.1 Digestive module: adapter, seeded token, Body tab from Lesson 2.2 (`tests/test_adapters.gd`, `docs/IMPORT_NOTES.md`)
+- [x] 2.2 Respiratory module and adapter (seeded gas replay, reserved gas colours)
+- [x] 2.3 Circulatory module and adapter (dark-red O2 ramp, `rbc_factor` / `o2_per_cell` in the snapshot)
+- [x] 2.4 Tissue gates (villus, alveolus, membrane), three tissue cells, ZoomNav router, Body tab (`tests/test_gates.gd`)
+- [x] Phase 2 milestone: all of the above, tests at expected totals
 - [ ] Phase 3: Lab Report release, rule-out grid, bottleneck view, guess-the-profile
 - [ ] Phase 4: Chapter 3 (Rest/Jog, mitochondrion, protein repair, athlete profile)
 

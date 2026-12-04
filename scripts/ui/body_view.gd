@@ -1,0 +1,160 @@
+class_name BodyView
+extends VBoxContainer
+## The "Body" tab: the anatomy modules, the tissue gates and the three tissue cells, one at a time, with a
+## breadcrumb and Back. Tissue views open at Lesson 2.1 (tissue_gates), anatomy modules at 2.2 (organ_tooltips).
+## This tab is Elyse-bound: it draws ZoomNav.resolve(), which is the neutral healthy profile until her results
+## are released and committed. A condition profile is drawn only through set_entry({mode: hypothetical}), and
+## then the modules show a "Hypothetical" label.
+
+const SEED: int = 11
+const MODULE_ORDER: Array[String] = ["digestive", "respiratory", "circulatory"]
+const TISSUE_BUTTONS: Array[Array] = [["villus", "Villus gate"], ["alveolus", "Alveolus gate"], ["membrane", "Membrane gate"], ["tissue_cell", "Tissue cells"]]
+
+var nav: ZoomNav = ZoomNav.new()
+var entry: Dictionary = {"mode": "elyse"}
+var resolved: Dictionary = {}
+var gate_view: TissueGateView = null
+var cell_view: TissueCellView = null
+
+var _adapters: Dictionary = {}
+var _holder: Control = null
+var _crumb: Label = null
+var _back: Button = null
+var _bar: HBoxContainer = null
+
+
+func _ready() -> void:
+	GameState.lesson_changed.connect(rebuild)
+	rebuild()
+
+
+func set_entry(new_entry: Dictionary) -> void:
+	entry = new_entry.duplicate(true)
+	rebuild()
+
+
+func rebuild() -> void:
+	for c: Node in get_children():
+		remove_child(c)
+		c.queue_free()
+	_adapters.clear()
+	gate_view = null
+	cell_view = null
+	nav.reset()
+	var lesson: LessonProfile = GameState.lesson
+	var modules: bool = lesson.has_feature("organ_tooltips")
+	var tissue: bool = lesson.has_feature("tissue_gates")
+	if not modules and not tissue:
+		var l: Label = Label.new()
+		l.text = "The body views are not ready yet."
+		add_child(l)
+		return
+	resolved = ZoomNav.resolve(entry, GameState.patient, lesson, GameState.gate())
+	_bar = HBoxContainer.new()
+	_back = Button.new()
+	_back.text = "Back"
+	_back.pressed.connect(go_back)
+	_bar.add_child(_back)
+	_crumb = Label.new()
+	_crumb.custom_minimum_size = Vector2(260, 0)
+	_bar.add_child(_crumb)
+	add_child(_bar)
+	var picks: HBoxContainer = _bar
+	_holder = Control.new()
+	_holder.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_holder.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_holder.clip_contents = true
+	add_child(_holder)
+	var built: Array[String] = []
+	if modules:
+		var snap: Dictionary = TrialRunner.new().run_standard_test(String(resolved["profile"]), SEED)
+		for id: String in MODULE_ORDER:
+			var ad: ModuleAdapter = _make(id)
+			ad.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+			ad.visible = false
+			ad.zoom_requested.connect(zoom)
+			_holder.add_child(ad)
+			ad.set_view_options({"hypothetical": bool(resolved["hypothetical"])})
+			ad.bind_snapshot(snap)
+			_adapters[id] = ad
+			built.append(id)
+			picks.add_child(_pick_button(id.capitalize(), id))
+	if tissue:
+		gate_view = TissueGateView.new()
+		gate_view.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		gate_view.visible = false
+		gate_view.elyse_variant = _membrane_variant()
+		_holder.add_child(gate_view)
+		cell_view = TissueCellView.new()
+		cell_view.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		cell_view.visible = false
+		_holder.add_child(cell_view)
+		for pair: Array in TISSUE_BUTTONS:
+			picks.add_child(_pick_button(String(pair[1]), String(pair[0])))
+	_show_current()
+	print("elyse: body ok modules=%s tissue=%s" % [",".join(PackedStringArray(built)) if not built.is_empty() else "none", "yes" if tissue else "no"])
+
+
+func _pick_button(text: String, target: String) -> Button:
+	var b: Button = Button.new()
+	b.text = text
+	b.pressed.connect(jump.bind(target))
+	return b
+
+
+func _make(id: String) -> ModuleAdapter:
+	match id:
+		"digestive":
+			return DigestiveAdapter.new()
+		"respiratory":
+			return RespiratoryAdapter.new()
+		"circulatory":
+			return CirculatoryAdapter.new()
+	return ModuleAdapter.new()
+
+
+## The insulin variant of the membrane gate: only when this is Elyse's view, she has been released and the
+## player has committed, and the profile drawn is diabetes.
+func _membrane_variant() -> bool:
+	return String(resolved["profile"]) == "diabetes" and not bool(resolved["hypothetical"]) \
+		and GameState.patient.can_show_membrane_view(GameState.lesson, GameState.gate())
+
+
+func zoom(target: String) -> void:
+	if nav.zoom_to(target, GameState.lesson):
+		_show_current()
+
+
+func jump(target: String) -> void:
+	if nav.jump_to(target, GameState.lesson):
+		_show_current()
+
+
+func go_back() -> void:
+	if nav.back():
+		_show_current()
+
+
+func _show_current() -> void:
+	var cur: String = nav.current()
+	for k: String in _adapters:
+		(_adapters[k] as ModuleAdapter).visible = (k == cur)
+	if gate_view != null:
+		gate_view.visible = ["villus", "alveolus", "membrane"].has(cur)
+		if gate_view.visible:
+			gate_view.set_gate(cur)
+	if cell_view != null:
+		cell_view.visible = (cur == "tissue_cell")
+	_crumb.text = nav.breadcrumb()
+	_back.disabled = not nav.can_go_back()
+	# "body" itself shows the first available view so the tab is never empty
+	if cur == "body":
+		if not _adapters.is_empty():
+			(_adapters[MODULE_ORDER[0]] as ModuleAdapter).visible = true
+		elif gate_view != null:
+			gate_view.visible = true
+			gate_view.set_gate("villus")
+
+
+func adapter(id: String) -> ModuleAdapter:
+	return _adapters.get(id) as ModuleAdapter

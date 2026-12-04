@@ -2,6 +2,7 @@ extends SceneTree
 ## Release guard: no script, scene or data file may point at assets/placeholder/ except ArtLib,
 ## and ArtLib must prefer final art. (The packed-export half is tests/web/release_check.py.)
 
+const EXPECTED_CHECKS: int = 4
 var _pass: int = 0
 var _fail: int = 0
 
@@ -37,5 +38,5 @@ func _init() -> void:
 	_check(ArtLib.organ("respiratory/left_lung.png") != null, "placeholder organ loads through ArtLib (dev build)")
 	_check(ArtLib.placeholders_used.has("respiratory/left_lung.png"), "ArtLib records the placeholder it used")
 	_check(ArtLib.organ("nope/missing.png") == null, "missing art returns null")
-	print("release tests: %d passed, %d failed" % [_pass, _fail])
-	quit(1 if _fail > 0 or _pass != 4 else 0)
+	print("release tests: %d passed, %d failed (expected total %d)" % [_pass, _fail, EXPECTED_CHECKS])
+	quit(1 if (_fail > 0 or _pass != EXPECTED_CHECKS) else 0)

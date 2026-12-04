@@ -29,6 +29,9 @@ func _ready() -> void:
 	var lab: LabReportView = LabReportView.new()
 	lab.name = "Lab Report"
 	tabs.add_child(lab)
+	var body: BodyView = BodyView.new()
+	body.name = "Body"
+	tabs.add_child(body)
 	add_child(tabs)
 	_exit_button = Button.new()
 	_exit_button.text = "Leave game (Esc)"

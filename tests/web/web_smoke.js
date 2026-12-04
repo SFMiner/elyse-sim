@@ -46,6 +46,21 @@ async function boot(browser, query) {
 	s = await boot(browser, 'lesson=bogus&mode=weird');
 	check(s.logs.some(l => l.includes('elyse: boot ok lesson=1_2')), 'bad class settings fall back to 1.2');
 	await s.ctx.close();
+	// Body views (digestive module through ArtLib in the lean web template): boots clean, draws, Escape still leaves once.
+	s = await boot(browser, 'lesson=2_2');
+	check(s.logs.some(l => l.includes('elyse: body ok modules=') && l.includes('modules=digestive,respiratory,circulatory') && l.includes('tissue=yes')), 'lesson 2.2: body views built (three module adapters, tissue gates and cells)');
+	check(s.errors.length === 0 && !s.logs.some(l => l.includes('SCRIPT ERROR')), 'lesson 2.2: no console error or SCRIPT ERROR' + (s.errors.length ? ': ' + s.errors.join(' | ') : ''));
+	await s.page.click('#game', { position: { x: 600, y: 300 } });
+	const leaves22 = await s.page.evaluate(() => window.leaveCount);
+	await s.page.keyboard.press('Escape');
+	await s.page.waitForTimeout(500);
+	check((await s.page.evaluate(() => window.leaveCount)) === leaves22 + 1, 'lesson 2.2: Escape sends exactly one sims:leave-game');
+	await s.ctx.close();
+	// Lesson 2.1: tissue views only, no anatomy modules yet.
+	s = await boot(browser, 'lesson=2_1');
+	check(s.logs.some(l => l.includes('elyse: body ok modules=none tissue=yes')), 'lesson 2.1: tissue gates and cells only');
+	check(s.errors.length === 0 && !s.logs.some(l => l.includes('SCRIPT ERROR')), 'lesson 2.1: no console error or SCRIPT ERROR' + (s.errors.length ? ': ' + s.errors.join(' | ') : ''));
+	await s.ctx.close();
 	// The diagnosis safeguard: at 2.7 and in the sandbox, no code and a wrong code both leave Elyse's results locked.
 	for (const [q, label] of [['lesson=2_7', 'lesson=2_7 with no release code'], ['lesson=2_7&release=WrongCodeWrongCode12', 'lesson=2_7 with a wrong release code'],
 			['lesson=sandbox', 'lesson=sandbox with no release code'], ['lesson=3_5&mode=projection&release=WrongCodeWrongCode12', 'projection with a wrong release code'],

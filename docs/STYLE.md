@@ -21,8 +21,8 @@ Decided (review, 2026-12-04): oxygen keeps `#0072B2`, because molecule identity 
 | Respiratory (Amplify "blue", drawn deep violet so oxygen keeps blue) | `#4B2E83` | 9.74 |
 | Circulatory (Amplify "red") | `#D55E00` | 3.62 |
 | Cells (Amplify "yellow") | `#F0E442` with ink outline | 10.71 against the outline |
-| Oxygen-rich blood | `#D55E00` bright, plain | 3.62 |
-| Oxygen-poor blood | `#7A2E00` dark, diagonal-stripe fill | 8.86 |
+| Oxygen-rich blood | `#E62126` bright red, plain | 4.26 |
+| Oxygen-poor blood | `#5A0F14` dark red, diagonal-stripe fill | 12.99 (3.05 against the bright red) |
 | Water | `#56B4E9` | 2.16 (outline carries it) |
 | Glucose | `#E69F00` | 2.11 (outline carries it) |
 | Amino acid | `#CC79A7` | 2.86 |
@@ -31,7 +31,7 @@ Decided (review, 2026-12-04): oxygen keeps `#0072B2`, because molecule identity 
 
 Checked by calculation (Vienot deuteranopia and protanopia matrices, WCAG luminance ratio): hue distances between the four system colours stay above 100 RGB units under both simulations (rechecked for the violet respiratory colour: closest pair 112), but **luminance contrast between some pairs is only 1.0 to 1.7** (digestive vs circulatory under deuteranopia is 1.08; respiratory vs circulatory under protanopia was 1.07 for the old blue; the luminance figures were not recomputed for the violet). Darkening or lightening one colour did not fix every pair at once. So systems are separated by label and pattern as well as colour: digestive = solid, respiratory = dotted outline, circulatory = solid with arrows, cells = ink-outlined yellow. Violet against the oxygen blue is closest at 75 (deuteranopia) and 94 (protanopia) RGB units, under 100, so that pair relies on the label and pattern rule more than the others. This check is by calculation only; it has not been looked at by a person with colour-vision difference.
 
-Oxygenation: oxygen-rich blood is bright red-orange and plain; oxygen-poor blood is dark red with a diagonal stripe. The dark-red convention follows the Amplify sim colour key and is never used for anything else.
+Oxygenation (updated in Phase 2 to the GDD section 6 rule, never blue or purple): oxygen-rich blood is bright red `#E62126` and plain; oxygen-poor blood is dark red `#5A0F14` with a diagonal stripe; a cell in between is a step on the ramp between them. Every step of the ramp is at least 60 RGB units from each reserved molecule colour and the respiratory violet (`tests/test_adapters.gd`). The earlier `#D55E00` / `#7A2E00` pair is replaced: `#D55E00` sat only 100 units from glucose amber. The dark-red convention follows the Amplify sim colour key and is never used for anything else.
 
 ## Molecules: shape plus label, relative size
 Drawn on a shared scale so size order is visible (radius at 1x, px): water 6 < oxygen 8 < carbon dioxide 10 < glucose 16 < amino acid 20 < protein 32 < starch 48.

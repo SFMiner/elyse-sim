@@ -1,7 +1,7 @@
 extends SceneTree
 ## Headless model tests (Phase 1c). Run: tests/run_tests.ps1. Uses no autoloads.
 
-const EXPECTED_CHECKS: int = 212  # an aborted test hides the ones after it, so the total is checked
+const EXPECTED_CHECKS: int = 218  # an aborted test hides the ones after it, so the total is checked
 var _pass: int = 0
 var _fail: int = 0
 
@@ -21,6 +21,7 @@ func _init() -> void:
 	_test_determinism(runner)
 	_test_variation_and_bounds(runner)
 	_test_snapshot_and_driver(runner, cfg)
+	_test_blood_cells(runner)
 	_test_guide_rows_fixed_band(cfg)
 	_test_model_profiles(runner)
 	_test_bottleneck(runner)
@@ -148,6 +149,20 @@ func _test_model_profiles(runner: TrialRunner) -> void:
 	var slow: Dictionary = runner.run_standard_test("slow_circulation", 4)
 	var slow_want: Array[String] = ["glucose_cells", "aa_cells", "o2_cells"]
 	_check(runner.mismatches(slow) == slow_want, "slow circulation: all three low")
+
+
+func _test_blood_cells(runner: TrialRunner) -> void:
+	# C2: the snapshot says how many red blood cells there are (rbc_factor) and how loaded each one is (o2_per_cell)
+	var h: Dictionary = runner.run_standard_test("healthy", 21)
+	var an: Dictionary = runner.run_standard_test("anemia", 21)
+	var asth: Dictionary = runner.run_standard_test("asthma", 21)
+	var ath: Dictionary = runner.run_standard_test("athlete", 21)
+	_check(h["rbc_factor"] == 1.0 and is_equal_approx(an["rbc_factor"], 0.57) and is_equal_approx(ath["rbc_factor"], 1.3), "snapshot rbc_factor: healthy 1.0, anemia 0.57, athlete 1.3")
+	_check(is_equal_approx(an["o2_per_cell"] * an["rbc_factor"], an["measures"]["o2_cells"]) and is_equal_approx(h["o2_per_cell"], h["measures"]["o2_cells"]), "o2_per_cell times rbc_factor is the oxygen carried (circulation is 1.0 here)")
+	_check(absf(an["o2_per_cell"] - h["o2_per_cell"]) < 0.1 * h["o2_per_cell"], "anemia: fewer cells, each as loaded as healthy")
+	_check(asth["o2_per_cell"] < 0.8 * h["o2_per_cell"], "asthma: the same cells, each less loaded")
+	_check(absf(ath["o2_per_cell"] - h["o2_per_cell"]) < 0.1 * h["o2_per_cell"] and ath["rbc_factor"] > h["rbc_factor"], "athlete: more cells, each as loaded as healthy")
+	_check(runner.run_standard_test("healthy", 21)["o2_per_cell"] == h["o2_per_cell"], "o2_per_cell is repeatable for the same seed")
 
 
 func _test_bottleneck(runner: TrialRunner) -> void:
