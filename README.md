@@ -30,6 +30,11 @@ Godot 4.7.2 web sim for the Amplify Metabolism unit. Design: `Elyse_GDD_v0.2.md`
 - [x] 3.4 Guess the profile (2.6): fixed seeded case lists per hint tier, athlete held back to 3.4 (`tests/test_guess.gd`)
 - [x] 3.5 Lab Report release, rule-out grid, commit diagnosis (2.7): the grid never rules out a row, a wrong commit unlocks nothing (`tests/test_ruleout.gd`)
 - [x] Phase 3 milestone: Compare, bottleneck view, guess-the-profile, Lab Report and rule-out grid, tests at expected totals
+- [x] 4.1 EnergyBalance (need, available fuel and oxygen, release, limiter), `AtomLedger`, `data/activity.json` (`tests/test_energy.gd`)
+- [ ] 4.2 Rest/Jog, gauges, cell input switches (3.1)
+- [ ] 4.3 Mitochondrion atom view (3.2)
+- [ ] 4.4 Protein repair (3.3)
+- [ ] 4.5 Athlete profile, case-closed line, limiting-factor puzzle (3.4 to 3.5)
 - [ ] Phase 4: Chapter 3 (Rest/Jog, mitochondrion, protein repair, athlete profile)
 
 ## Tests

@@ -9,6 +9,13 @@ const base = `http://127.0.0.1:${port}/harness.html`;
 let failures = 0;
 // Click targets inside the 1180x500 game frame, measured from screenshots (see shots/web-elyse-unlocked-*.png).
 const LAB_TAB = { x: 277, y: 51 }, COMMIT_WRONG = { x: 980, y: 358 }, COMMIT_DIABETES = { x: 980, y: 220 }, BODY_TAB = { x: 358, y: 51 }, MEMBRANE_BUTTON = { x: 866, y: 82 };
+// Removes a release code (raw or percent-encoded) from any text before it is printed. An empty code changes nothing.
+function scrubWith(code, text) {
+	let t = String(text);
+	if (code === '') { return t; }
+	for (const form of [code, encodeURIComponent(code)]) { t = t.split(form).join('<code>'); }
+	return t;
+}
 function check(ok, label) { console.log((ok ? 'PASS ' : 'FAIL ') + label); if (!ok) { failures++; } }
 async function boot(browser, query) {
 	const ctx = await browser.newContext({ viewport: { width: 1200, height: 560 } });
@@ -24,6 +31,14 @@ async function boot(browser, query) {
 	return { ctx, page, logs, errors };
 }
 (async () => {
+	// The scrub itself, with a fake code, on every run (the real code is not needed to prove it works).
+	const fake = 'Fake-Code_0123456789';
+	const addr = 'http://127.0.0.1:8841/harness.html?q=' + encodeURIComponent('lesson=3_5&release=' + fake);
+	check(!scrubWith(fake, 'goto ' + addr + ' failed').includes(fake), 'scrub: a code inside an address is removed');
+	check(!scrubWith(fake, 'raw ' + fake + ' and again ' + fake).includes(fake), 'scrub: every raw occurrence is removed');
+	check(!scrubWith('a b&c', 'x=' + encodeURIComponent('a b&c')).includes(encodeURIComponent('a b&c')), 'scrub: a percent-encoded code is removed');
+	check(scrubWith('', 'plain text stays') === 'plain text stays', 'scrub: an empty code leaves the text alone');
+	check(scrubWith(fake, 'nothing secret here') === 'nothing secret here', 'scrub: text without the code is unchanged');
 	const browser = await chromium.launch({ channel: 'chrome', args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
 	let s = await boot(browser, '');
 	check(s.logs.some(l => l.includes('elyse: boot ok lesson=1_2')), 'boots at the default lesson 1.2 (boot line seen)');
@@ -84,7 +99,7 @@ async function boot(browser, query) {
 	if (code === '') {
 		console.log('SKIP unlocked Lab Report pass: ELYSE_RELEASE_CODE is not set');
 	} else {
-		const scrub = t => String(t).split(code).join('<code>').split(encodeURIComponent(code)).join('<code>');
+		const scrub = t => scrubWith(code, t);
 		try {
 		s = await boot(browser, 'lesson=3_5&mode=projection&release=' + code);
 		const seen = t => s.logs.some(l => l.includes(t));

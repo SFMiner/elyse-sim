@@ -1,0 +1,14 @@
+{
+	"levels": ["rest", "walk", "jog"],
+	"factors": {"rest": 0.5, "walk": 1.0, "jog": 2.0},
+	"need_walk": 42.0,
+	"needs_met": 0.9,
+	"available_scale": {
+		"rest": {"fuel": 1.0, "oxygen": 1.0},
+		"walk": {"fuel": 1.0, "oxygen": 1.0},
+		"jog": {"fuel": 2.5, "oxygen": 1.5}
+	},
+	"oxygen_per_glucose": 6.0,
+	"repair_min_release": 0.55,
+	"fuel_stage_tolerance": 0.9
+}
