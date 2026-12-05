@@ -1,7 +1,7 @@
 extends SceneTree
 ## Boots Main.tscn and drives the 1.3 evidence sort by keyboard-reachable buttons only.
 
-const EXPECTED_CHECKS: int = 17
+const EXPECTED_CHECKS: int = 19
 var _pass: int = 0
 var _fail: int = 0
 
@@ -34,9 +34,13 @@ func _init() -> void:
 	await process_frame
 	await process_frame
 	_check(_buttons(main, "Higher").is_empty(), "no sort cards at 1.2")
+	var body12: Node = main.find_child("Body", true, false)
+	_check(body12 != null and body12.get_child_count() == 1 and (body12.get_child(0) as Label).text == "Body views are not yet available in this lesson.", "the Body tab at 1.2 says exactly: Body views are not yet available in this lesson.")
 	gs.set_lesson("1_3")
 	await process_frame
 	await process_frame
+	var body13: Node = main.find_child("Body", true, false)
+	_check(body13 != null and body13.get_child_count() == 1 and (body13.get_child(0) as Label).text == "Body views are not yet available in this lesson.", "the Body tab at 1.3 says exactly: Body views are not yet available in this lesson.")
 	var ups: Array[Button] = _buttons(main, "Higher")
 	var downs: Array[Button] = _buttons(main, "Lower")
 	_check(ups.size() == 5 and downs.size() == 5, "five Higher and five Lower buttons")
@@ -81,7 +85,7 @@ func _init() -> void:
 	_check(jv != null and jv.get_child_count() >= 6, "journal view built")
 	# lab report locked before 2.7
 	var lab: Node = main.find_child("Lab Report", true, false)
-	_check(lab != null and (lab.get_child(0) as Label).text.contains("not ready"), "lab report locked at 1.3")
+	_check(lab != null and (lab.get_child(0) as Label).text == "The Lab Report is not yet available in this lesson.", "lab report locked at 1.3")
 	var leave_before: int = SkHost.leave_count
 	var ev: InputEventAction = InputEventAction.new()
 	ev.action = "ui_cancel"
@@ -93,7 +97,7 @@ func _init() -> void:
 	gs.set_lesson("2_6")
 	await process_frame
 	await process_frame
-	_check(_all_text(main).find("Glucose") == -1 and (lab.get_child(0) as Label).text.contains("not ready"), "no lab values shown at 2.6")
+	_check(_all_text(main).find("Glucose") == -1 and (lab.get_child(0) as Label).text == "The Lab Report is not yet available in this lesson.", "no lab values shown at 2.6")
 	gs.set_lesson("2_2")
 	await process_frame
 	await process_frame

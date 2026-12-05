@@ -19,7 +19,7 @@ func rebuild() -> void:
 	panel = null
 	if not GameState.lesson.has_feature("protein_repair"):
 		var l: Label = Label.new()
-		l.text = "Repair is not ready yet."
+		l.text = "Repair is not yet available in this lesson."
 		add_child(l)
 		return
 	panel = RepairPanel.new(RepairModel.new(GameState.lesson.has_feature("athlete_profile")), _resolve_entry)

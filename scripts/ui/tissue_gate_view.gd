@@ -1,7 +1,7 @@
 class_name TissueGateView
 extends Control
-## "What fits?" gates (GDD 4a): villus, alveolus, cell membrane. Pick a gate, pick which way a molecule is going,
-## then press a molecule to try it. Click-based only. The answer comes from TissueRules; this view only shows it.
+## "What fits?" gates (GDD 4a): villus, alveolus, cell membrane. Pick a gate, then press a molecule to try it. Size decides
+## whether it fits; a gas or water then spreads from the side with more of it to the side with less (an arrow shows the way). Click-based only. The answer comes from TissueRules; this view only shows it.
 ## The Elyse variant of the membrane (glucose locked out for want of insulin) is shown only when the caller says
 ## the patient view may show it (PatientProfile.can_show_membrane_view).
 
@@ -10,7 +10,6 @@ const LABEL_FONT: int = 14
 
 var rules: TissueRules = TissueRules.load_from()
 var gate_id: String = "villus"
-var direction: String = "in"
 var elyse_variant: bool = false
 ## A what-if view says so on the stage (set by BodyView; Elyse-bound views leave it off).
 var hypothetical: bool = false:
@@ -22,7 +21,6 @@ var hypothetical: bool = false:
 
 var _gate_buttons: Dictionary = {}
 var _molecule_buttons: Dictionary = {}
-var _direction_button: Button = null
 var _about: Label = null
 var _result: Label = null
 var _bottleneck: Dictionary = {}
@@ -47,9 +45,6 @@ func _init() -> void:
 		b.pressed.connect(set_gate.bind(id))
 		gates_row.add_child(b)
 		_gate_buttons[id] = b
-	_direction_button = Button.new()
-	_direction_button.pressed.connect(toggle_direction)
-	gates_row.add_child(_direction_button)
 	box.add_child(gates_row)
 	_about = Label.new()
 	_about.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -117,7 +112,6 @@ func set_gate(id: String) -> void:
 	if not rules.gates.has(id):
 		return
 	gate_id = id
-	direction = "in"
 	for k: String in _gate_buttons:
 		(_gate_buttons[k] as Button).button_pressed = (k == id)
 	var g: Dictionary = rules.gates[id]
@@ -127,28 +121,22 @@ func set_gate(id: String) -> void:
 	_refresh()
 
 
-func toggle_direction() -> void:
-	direction = "out" if direction == "in" else "in"
-	_last = {}
-	_refresh()
-
-
 func _refresh() -> void:
 	var g: Dictionary = rules.gates[gate_id]
-	_direction_button.text = ("Moving into %s" % String(g["into"])) if direction == "in" else "Moving out"
 	_stage.gate_name = String(g["name"])
-	_stage.direction = direction
-	_stage.last_molecule = String(_last.get("molecule", ""))
-	_stage.last_passes = bool(_last.get("passes", false))
+	_stage.sides = (g["sides"] as Array).duplicate()
+	_stage.result = _last.duplicate()
+	_stage.play()
 	_stage.queue_redraw()
 
 
 func try_molecule(id: String) -> Dictionary:
 	var variant: String = "insulin_low" if elyse_variant else ""
-	var r: Dictionary = rules.try_pass(gate_id, id, direction, variant)
+	var r: Dictionary = rules.try_pass(gate_id, id, variant)
 	r["molecule"] = id
 	_last = r
-	_result.text = String(r["text"]) + ("  (Passes)" if bool(r["passes"]) else "  (Does not pass)")
+	var tag: String = "  (Passes)" if String(r["reason"]) == "ok" else ("  (Fits)" if String(r["reason"]) == "no_move" else "  (Does not pass)")
+	_result.text = String(r["text"]) + tag
 	_refresh()
 	return r
 
@@ -161,23 +149,47 @@ func focus_targets() -> Array[Control]:
 	var out: Array[Control] = []
 	for id: String in ["villus", "alveolus", "membrane"]:
 		out.append(_gate_buttons[id] as Control)
-	out.append(_direction_button)
 	for id: String in rules.ladder():
 		out.append(_molecule_buttons[id] as Control)
 	return out
 
 
-## The wall with its opening, and the molecule just tried (shown at the wall: through it if it passed, short of it if not).
+## The wall with its opening, and the molecule just tried. One that fits and moves across gets an arrow through the wall
+## (an arrowhead, so it does not rest on colour) and slides along it; with reduced motion the arrow stays and the molecule
+## simply rests at its end. A gas or water also shows more dots on the side it spreads from than on the side it spreads to.
+## One that is too big (or locked) sits short of the wall with a cross.
 class _Stage extends Control:
 	var textures: Dictionary = {}
 	var rules: TissueRules = null
 	var gate_name: String = ""
-	var direction: String = "in"
-	var last_molecule: String = ""
-	var last_passes: bool = false
+	var sides: Array = ["", ""]
+	var result: Dictionary = {}
 	var bottleneck: bool = false
 	var hypothetical: bool = false
+	var slide: float = 1.0
+	var _tween: Tween = null
 	const CAPTION_STRIP: float = 22.0
+	const ARROW_COLOUR: Color = Color("#1F5F8B")
+	const DOT_COLOUR: Color = Color("#6C7A89")
+
+	## The molecule slides along its arrow over one second, once. Reduced motion: it rests at the end at once.
+	func play() -> void:
+		if _tween != null and _tween.is_valid():
+			_tween.kill()
+		_tween = null
+		slide = 1.0
+		if result.is_empty() or int(result.get("to", -1)) < 0 or Motion.reduced():
+			return
+		slide = 0.0
+		_tween = create_tween()
+		_tween.tween_method(_set_slide, 0.0, 1.0, 1.0)
+
+	func _set_slide(v: float) -> void:
+		slide = v
+		queue_redraw()
+
+	func _wall_x() -> float:
+		return size.x * 0.5 - 14.0
 
 	## True when the bottom caption sits inside the stage and clear of both wall pieces.
 	func caption_text() -> String:
@@ -196,37 +208,85 @@ class _Stage extends Control:
 		var lower: Rect2 = Rect2(wall_x, gap_top + gap, 28.0, wall_h - gap_top - gap)
 		return Rect2(Vector2.ZERO, size).encloses(box) and not box.intersects(lower)
 
+	## The two side names, where they are drawn: [left rect, right rect] (the left one ends at the wall, the right starts after it).
+	func label_rects() -> Array[Rect2]:
+		var font: Font = ThemeDB.fallback_font
+		var wall_x: float = _wall_x()
+		var y: float = 34.0 if hypothetical else 16.0
+		var lw: float = font.get_string_size(String(sides[0]), HORIZONTAL_ALIGNMENT_LEFT, -1, TissueGateView.LABEL_FONT).x
+		var rw: float = font.get_string_size(String(sides[1]), HORIZONTAL_ALIGNMENT_LEFT, -1, TissueGateView.LABEL_FONT).x
+		var lx: float = maxf(6.0, wall_x - 8.0 - lw)
+		var rx: float = wall_x + 28.0 + 8.0
+		return [Rect2(lx, y - 14.0, lw, 18.0), Rect2(rx, y - 14.0, rw, 18.0)]
+
+	## True when both side names are inside the stage, on their own side of the wall, and do not touch each other.
+	func labels_clear() -> bool:
+		var r: Array[Rect2] = label_rects()
+		var wall_x: float = _wall_x()
+		return Rect2(Vector2.ZERO, size).encloses(r[0]) and Rect2(Vector2.ZERO, size).encloses(r[1]) and r[0].end.x <= wall_x and r[1].position.x >= wall_x + 28.0 and not r[0].intersects(r[1])
+
+	## The arrow for the molecule just tried: {from: Vector2, to: Vector2} in stage space, or {} when it has none.
+	func arrow() -> Dictionary:
+		if result.is_empty() or int(result.get("to", -1)) < 0 or not bool(result.get("passes", false)) or String(result.get("reason", "")) != "ok":
+			return {}
+		var wall_x: float = _wall_x()
+		var cy: float = (size.y - CAPTION_STRIP) * 0.5 + 14.0
+		var left: Vector2 = Vector2(wall_x - 62.0, cy)
+		var right: Vector2 = Vector2(wall_x + 28.0 + 62.0, cy)
+		return {"from": left, "to": right} if int(result["to"]) == 1 else {"from": right, "to": left}
+
 	func _draw() -> void:
 		var w: float = size.x
 		var h: float = size.y
 		draw_rect(Rect2(0, 0, w, h), Color("#FBF7EF"))
-		var wall_x: float = w * 0.5 - 14.0
+		var wall_x: float = _wall_x()
 		var wall_h: float = h - CAPTION_STRIP
 		var gap: float = minf(wall_h - 20.0, float(rules.opening_limit) * 2.2)
 		var gap_top: float = (wall_h - gap) * 0.5
 		draw_rect(Rect2(wall_x, 0, 28, gap_top), TissueGateView.WALL_COLOUR)
 		draw_rect(Rect2(wall_x, gap_top + gap, 28, wall_h - gap_top - gap), TissueGateView.WALL_COLOUR)
 		var font: Font = ThemeDB.fallback_font
+		var ink: Color = Color("#1B1B1B")
 		if hypothetical:
-			draw_string(font, Vector2(6.0, 16.0), "Hypothetical: a what-if run, not Elyse.", HORIZONTAL_ALIGNMENT_LEFT, -1, TissueGateView.LABEL_FONT, Color("#1B1B1B"))
-		draw_string(font, Vector2(wall_x - 130.0, 16.0), "Outside", HORIZONTAL_ALIGNMENT_LEFT, -1, TissueGateView.LABEL_FONT, Color("#1B1B1B"))
-		draw_string(font, Vector2(wall_x + 60.0, 16.0), "Inside" if gate_name == "Cell membrane" else "Other side", HORIZONTAL_ALIGNMENT_LEFT, -1, TissueGateView.LABEL_FONT, Color("#1B1B1B"))
+			draw_string(font, Vector2(6.0, 16.0), "Hypothetical: a what-if run, not Elyse.", HORIZONTAL_ALIGNMENT_LEFT, -1, TissueGateView.LABEL_FONT, ink)
+		var lr: Array[Rect2] = label_rects()
+		draw_string(font, Vector2(lr[0].position.x, lr[0].position.y + 14.0), String(sides[0]), HORIZONTAL_ALIGNMENT_LEFT, -1, TissueGateView.LABEL_FONT, ink)
+		draw_string(font, Vector2(lr[1].position.x, lr[1].position.y + 14.0), String(sides[1]), HORIZONTAL_ALIGNMENT_LEFT, -1, TissueGateView.LABEL_FONT, ink)
 		var cap: String = caption_text()
 		var cap_w: float = font.get_string_size(cap, HORIZONTAL_ALIGNMENT_LEFT, -1, TissueGateView.LABEL_FONT).x
-		draw_string(font, Vector2(wall_x + 14.0 - cap_w * 0.5, h - 5.0), cap, HORIZONTAL_ALIGNMENT_LEFT, -1, TissueGateView.LABEL_FONT, Color("#1B1B1B"))
+		draw_string(font, Vector2(wall_x + 14.0 - cap_w * 0.5, h - 5.0), cap, HORIZONTAL_ALIGNMENT_LEFT, -1, TissueGateView.LABEL_FONT, ink)
 		draw_line(Vector2(wall_x - 12.0, gap_top), Vector2(wall_x - 12.0, gap_top + gap), Color("#2B2B2B"), 2.0)
-		if last_molecule != "":
-			var tex: Texture2D = textures[last_molecule]
-			var scale_f: float = 0.6
-			var tsize: Vector2 = tex.get_size() * scale_f
-			var cy: float = wall_h * 0.5
-			var x: float
-			if last_passes:
-				x = wall_x + 28.0 + 30.0 if direction == "in" else wall_x - 30.0 - tsize.x
-			else:
-				x = wall_x - 44.0 - tsize.x if direction == "in" else wall_x + 28.0 + 44.0
-			draw_texture_rect(tex, Rect2(x, cy - tsize.y * 0.5, tsize.x, tsize.y), false)
-			if not last_passes:
-				var tx: float = wall_x - 14.0 if direction == "in" else wall_x + 42.0
-				draw_line(Vector2(tx - 8.0, cy - 16.0), Vector2(tx + 8.0, cy + 16.0), Color("#2B2B2B"), 3.0)
-				draw_line(Vector2(tx - 8.0, cy + 16.0), Vector2(tx + 8.0, cy - 16.0), Color("#2B2B2B"), 3.0)
+		if result.is_empty():
+			return
+		var molecule: String = String(result.get("molecule", ""))
+		var tex: Texture2D = textures[molecule]
+		var tsize: Vector2 = tex.get_size() * 0.6
+		var cy: float = wall_h * 0.5
+		var reason: String = String(result.get("reason", ""))
+		var arr: Dictionary = arrow()
+		if not arr.is_empty():
+			var a: Vector2 = arr["from"]
+			var b: Vector2 = arr["to"]
+			var d: float = signf(b.x - a.x)
+			draw_line(a, b - Vector2(d * 10.0, 0.0), ARROW_COLOUR, 4.0)
+			draw_colored_polygon(PackedVector2Array([b, b - Vector2(d * 18.0, 11.0), b - Vector2(d * 18.0, -11.0)]), ARROW_COLOUR)
+			if String(result.get("cause", "")) == "diffusion":
+				_draw_dots(wall_x, cy, int(result["from"]), 6)
+				_draw_dots(wall_x, cy, int(result["to"]), 2)
+			var x: float = lerpf(a.x + d * 26.0, b.x - d * 34.0, slide)
+			draw_texture_rect(tex, Rect2(x - tsize.x * 0.5, cy - 8.0 - tsize.y * 0.5, tsize.x, tsize.y), false)
+			return
+		var xm: float = wall_x - 44.0 - tsize.x
+		draw_texture_rect(tex, Rect2(xm, cy - tsize.y * 0.5, tsize.x, tsize.y), false)
+		if reason == "too_big" or reason == "locked":
+			var tx: float = wall_x - 14.0
+			draw_line(Vector2(tx - 8.0, cy - 16.0), Vector2(tx + 8.0, cy + 16.0), Color("#2B2B2B"), 3.0)
+			draw_line(Vector2(tx - 8.0, cy + 16.0), Vector2(tx + 8.0, cy - 16.0), Color("#2B2B2B"), 3.0)
+
+	## Small dots on one side of the wall: more on the side the molecule spreads from, fewer on the side it spreads to.
+	func _draw_dots(wall_x: float, cy: float, side: int, count: int) -> void:
+		var x0: float = wall_x - 140.0 if side == 0 else wall_x + 28.0 + 76.0
+		for i: int in count:
+			var col: int = i % 3
+			var row: int = i / 3
+			draw_circle(Vector2(x0 + float(col) * 22.0, cy + 6.0 + float(row) * 16.0), 4.0, DOT_COLOUR)

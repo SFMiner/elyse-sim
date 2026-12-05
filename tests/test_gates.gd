@@ -2,7 +2,7 @@ extends SceneTree
 ## Tissue gates (what fits through villus, alveolus and cell membrane), the three tissue cells, the zoom stack,
 ## and the rule that an Elyse-bound zoom draws the neutral profile until release.
 
-const EXPECTED_CHECKS: int = 61
+const EXPECTED_CHECKS: int = 62
 var _pass: int = 0
 var _fail: int = 0
 
@@ -30,25 +30,54 @@ func _init() -> void:
 	_check(rules.molecules.size() == 7, "seven molecules")
 	for id: String in want:
 		_check(rules.fits_opening(id) == (id != "protein" and id != "starch"), "opening: %s %s" % [id, "fits" if id != "protein" and id != "starch" else "is too big"])
-	# --- exactly who passes, per gate and direction
-	var expected_in: Dictionary = {"villus": ["water", "glucose", "amino_acid"], "alveolus": ["oxygen"], "membrane": ["oxygen", "glucose", "amino_acid"]}
-	var expected_out: Dictionary = {"villus": [], "alveolus": ["carbon_dioxide"], "membrane": ["carbon_dioxide", "water"]}
+	# --- fit (size only) and direction (where there is more) are separate questions
+	var moving_want: Dictionary = {
+		"villus": ["water", "glucose", "amino_acid"],
+		"alveolus": ["oxygen", "carbon_dioxide"],
+		"membrane": ["water", "oxygen", "carbon_dioxide", "glucose", "amino_acid"],
+	}
 	for g: String in ["villus", "alveolus", "membrane"]:
-		_check(rules.passing(g, "in") == _ordered(rules, expected_in[g]), "%s: exactly these pass in" % g)
-		_check(rules.passing(g, "out") == _ordered(rules, expected_out[g]), "%s: exactly these pass out" % g)
-		for dir: String in ["in", "out"]:
-			var r1: Dictionary = rules.try_pass(g, "protein", dir)
-			var r2: Dictionary = rules.try_pass(g, "starch", dir)
-			_check(not bool(r1["passes"]) and r1["reason"] == "too_big" and not bool(r2["passes"]) and r2["reason"] == "too_big", "%s %s: protein and starch bounce off" % [g, dir])
-	_check(String(rules.try_pass("villus", "starch", "in")["text"]).contains("glucose"), "starch text says it breaks into glucose")
-	_check(String(rules.try_pass("villus", "protein", "in")["text"]).contains("amino acids"), "protein text says it breaks into amino acids")
-	var co2_in: Dictionary = rules.try_pass("membrane", "carbon_dioxide", "in")
-	_check(co2_in["reason"] == "wrong_way" and String(co2_in["text"]).contains("made inside cells"), "carbon dioxide never comes into a cell from outside")
-	_check(rules.try_pass("membrane", "water", "in")["reason"] == "wrong_way", "water is made inside cells and does not come in at the membrane")
-	_check(rules.try_pass("membrane", "glucose", "in", "insulin_low")["reason"] == "locked", "insulin variant: glucose is locked out at the membrane")
-	_check(bool(rules.try_pass("membrane", "oxygen", "in", "insulin_low")["passes"]), "insulin variant: oxygen still gets in")
-	_check(bool(rules.try_pass("membrane", "glucose", "in", "")["passes"]), "no variant: glucose gets in")
-	_check(bool(rules.try_pass("alveolus", "glucose", "in")["passes"]) == false, "glucose does not move at the alveolus")
+		_check(rules.moving(g) == _ordered(rules, moving_want[g]), "%s: exactly these molecules move across" % g)
+		var r1: Dictionary = rules.try_pass(g, "protein")
+		var r2: Dictionary = rules.try_pass(g, "starch")
+		_check(not bool(r1["passes"]) and r1["reason"] == "too_big" and not bool(r2["passes"]) and r2["reason"] == "too_big", "%s: protein and starch bounce off" % g)
+	# no molecule under the opening limit is ever "Does not pass" because of direction, at any gate
+	var refused: Array[String] = []
+	var arrow_missing: Array[String] = []
+	var no_reason: Array[String] = []
+	for g: String in ["villus", "alveolus", "membrane"]:
+		for id: String in rules.ladder():
+			var r: Dictionary = rules.try_pass(g, id)
+			if rules.fits_opening(id):
+				if not bool(r["passes"]) or r["reason"] == "wrong_way":
+					refused.append("%s/%s" % [g, id])
+				if int((rules.gates[g]["moves"] as Dictionary).get(id, {"to": -1})["to"]) >= 0 and (int(r["to"]) < 0 or int(r["from"]) != 1 - int(r["to"])):
+					arrow_missing.append("%s/%s" % [g, id])
+				# every gas and water result at a gas or water gate names a direction and gives "more ... than" as the reason
+				var is_diffusing: bool = (id == "oxygen" or id == "carbon_dioxide" or (id == "water" and g == "membrane")) and (rules.gates[g]["moves"] as Dictionary).has(id)
+				if is_diffusing:
+					var t: String = String(r["text"])
+					if String(r["cause"]) != "diffusion" or not (t.contains(" more ") and t.contains(" than ")):
+						no_reason.append("%s/%s" % [g, id])
+	_check(refused.is_empty(), "no molecule that fits is refused at any gate %s" % str(refused))
+	_check(arrow_missing.is_empty(), "every moving molecule has a direction (to and from are opposite sides) %s" % str(arrow_missing))
+	_check(no_reason.is_empty(), "every gas and water result says 'more ... than' as its reason %s" % str(no_reason))
+	var ox: Dictionary = rules.try_pass("alveolus", "oxygen")
+	var cd: Dictionary = rules.try_pass("alveolus", "carbon_dioxide")
+	_check(int(ox["to"]) == 1 and int(cd["to"]) == 0 and int(ox["to"]) != int(cd["to"]), "alveolus: oxygen and carbon dioxide move in opposite directions")
+	_check(String(ox["text"]).contains("more oxygen in the air") and String(cd["text"]).contains("more carbon dioxide in the blood"), "alveolus: each says which side has more")
+	var mem_ok: bool = int(rules.try_pass("membrane", "oxygen")["to"]) == 1 and int(rules.try_pass("membrane", "carbon_dioxide")["to"]) == 0 and int(rules.try_pass("membrane", "water")["to"]) == 0
+	_check(mem_ok, "membrane: oxygen goes in; carbon dioxide and water go out")
+	_check(int(rules.try_pass("villus", "glucose")["to"]) == 1 and String(rules.try_pass("villus", "glucose")["cause"]) == "" and not String(rules.try_pass("villus", "glucose")["text"]).contains(" more "), "villus: nutrients pass into the blood, with no concentration claim")
+	_check(String(rules.try_pass("villus", "starch")["text"]).contains("glucose"), "starch text says it breaks into glucose")
+	_check(String(rules.try_pass("villus", "protein")["text"]).contains("amino acids"), "protein text says it breaks into amino acids")
+	_check(rules.try_pass("membrane", "glucose", "insulin_low")["reason"] == "locked", "insulin variant: glucose is locked out at the membrane")
+	_check(bool(rules.try_pass("membrane", "oxygen", "insulin_low")["passes"]), "insulin variant: oxygen still gets in")
+	_check(bool(rules.try_pass("membrane", "glucose", "")["passes"]), "no variant: glucose gets in")
+	var about_diff: int = 0
+	for g: String in ["villus", "alveolus", "membrane"]:
+		about_diff += String(rules.gates[g]["about"]).to_lower().count("diffusion")
+	_check(about_diff == 2 and String(rules.gates["alveolus"]["about"]).contains("diffusion") and String(rules.gates["membrane"]["about"]).contains("diffusion"), "'diffusion' is named once in the alveolus about line and once in the membrane's")
 	# --- the views
 	root.size = Vector2i(1180, 500)
 	var gv: TissueGateView = TissueGateView.new()
@@ -58,17 +87,16 @@ func _init() -> void:
 	var all_focus: bool = true
 	for c: Control in gv.focus_targets():
 		all_focus = all_focus and c.focus_mode == Control.FOCUS_ALL
-	_check(gv.focus_targets().size() == 11 and all_focus, "gate view: three gates, direction and seven molecules, all keyboard reachable")
+	_check(gv.focus_targets().size() == 10 and all_focus, "gate view: three gates and seven molecules, all keyboard reachable")
 	gv.set_gate("villus")
 	var tried: Dictionary = gv.try_molecule("starch")
 	_check(not bool(tried["passes"]) and gv.result_text().contains("Does not pass"), "gate view: pressing starch at the villus says it does not pass")
 	tried = gv.try_molecule("glucose")
 	_check(bool(tried["passes"]) and gv.result_text().contains("(Passes)"), "gate view: pressing glucose at the villus says it passes")
 	gv.set_gate("alveolus")
-	gv.toggle_direction()
-	_check(gv.direction == "out" and bool(gv.try_molecule("carbon_dioxide")["passes"]), "gate view: carbon dioxide leaves at the alveolus")
+	var co2: Dictionary = gv.try_molecule("carbon_dioxide")
+	_check(bool(co2["passes"]) and gv.result_text().contains("spreads out into the air") and not gv.result_text().contains("Does not pass"), "gate view: carbon dioxide spreads out into the air at the alveolus")
 	gv.set_gate("membrane")
-	_check(gv.direction == "in", "gate view: choosing a gate starts moving in")
 	_check(bool(gv.try_molecule("glucose")["passes"]), "gate view: glucose passes the membrane when the variant is off")
 	gv.elyse_variant = true
 	_check(gv.try_molecule("glucose")["reason"] == "locked" and gv.result_text().contains("insulin"), "gate view: glucose is locked out when the Elyse variant is on")
@@ -76,6 +104,38 @@ func _init() -> void:
 		gv.set_gate(gid)
 		await process_frame
 		_check(gv.caption_clear(), "gate view: the %s caption is inside the stage and clear of the wall" % gid)
+	# the stage: an arrow for every molecule that fits and moves, pointing the way the rules give; no vague side names
+	gv.elyse_variant = false
+	var stage: Control = gv.get("_stage") as Control
+	var bad_arrow: Array[String] = []
+	var bad_labels: Array[String] = []
+	for gid2: String in ["villus", "alveolus", "membrane"]:
+		for stage_w: float in [440.0, 760.0, 1180.0]:
+			gv.set_gate(gid2)
+			stage.size = Vector2(stage_w, 140.0)
+			if not stage.call("labels_clear"):
+				bad_labels.append("%s@%d" % [gid2, int(stage_w)])
+		for mid: String in rules.ladder():
+			gv.try_molecule(mid)
+			var arr: Dictionary = stage.call("arrow")
+			var want_to: int = int((rules.gates[gid2]["moves"] as Dictionary).get(mid, {"to": -1})["to"])
+			if want_to >= 0 and rules.fits_opening(mid):
+				var dir_ok: bool = not arr.is_empty() and ((arr["to"] as Vector2).x > (arr["from"] as Vector2).x) == (want_to == 1)
+				if not dir_ok:
+					bad_arrow.append("%s/%s" % [gid2, mid])
+			elif not arr.is_empty():
+				bad_arrow.append("%s/%s has an arrow it should not have" % [gid2, mid])
+		for side: String in rules.gates[gid2]["sides"]:
+			if side.to_lower().contains("other side") or side == "Inside" or side == "Outside":
+				bad_labels.append("%s: '%s'" % [gid2, side])
+	_check(bad_arrow.is_empty(), "stage: every fitting molecule that moves has an arrow in the direction the rules give %s" % str(bad_arrow))
+	_check(bad_labels.is_empty(), "stage: side names are real places, never 'Other side', and fit the stage at 440, 760 and 1180 wide %s" % str(bad_labels))
+	gv.set_gate("alveolus")
+	gv.try_molecule("oxygen")
+	var ox_arrow: Dictionary = stage.call("arrow")
+	gv.try_molecule("carbon_dioxide")
+	var co_arrow: Dictionary = stage.call("arrow")
+	_check(not ox_arrow.is_empty() and not co_arrow.is_empty() and ((ox_arrow["to"] as Vector2).x > (ox_arrow["from"] as Vector2).x) != ((co_arrow["to"] as Vector2).x > (co_arrow["from"] as Vector2).x), "stage: at the alveolus the oxygen and carbon dioxide arrows point opposite ways")
 	gv.queue_free()
 	var cv: TissueCellView = TissueCellView.new()
 	cv.size = Vector2(1180, 440)
@@ -96,7 +156,7 @@ func _init() -> void:
 		for m: String in ["glucose", "oxygen", "amino_acid"]:
 			all_need = all_need and int(d[k][m]) >= 1
 	_check(all_need, "every cell needs all three molecules")
-	_check(cv.rules.made_inside_text.contains("never come in"), "text says carbon dioxide and water never come in from outside")
+	_check(cv.rules.made_inside_text.contains("more of them inside") and not cv.rules.made_inside_text.contains("never"), "text says the cell makes carbon dioxide and water, so there is more inside and they spread out")
 	var cell_focus: bool = true
 	for c4: Control in cv.focus_targets():
 		cell_focus = cell_focus and c4.focus_mode == Control.FOCUS_ALL

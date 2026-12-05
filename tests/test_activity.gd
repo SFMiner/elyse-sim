@@ -232,8 +232,9 @@ func _scene_checks() -> void:
 		visible_counts[lid] = shown
 		tab_rule_ok = tab_rule_ok and (not tabs0.is_tab_hidden(tab.get_index())) == lessons.has_feature("rest_jog")
 	var early_ok: bool = true
-	for lid2: String in ["1_2", "1_3", "2_1", "2_2", "2_3", "2_4", "2_5", "2_6", "2_7"]:
-		early_ok = early_ok and int(visible_counts[lid2]) == 4
+	var early_counts: Dictionary = {"1_2": 1, "1_3": 2, "2_1": 3, "2_2": 3, "2_3": 3, "2_4": 3, "2_5": 3, "2_6": 3, "2_7": 4}   # tabs open only once their feature is on
+	for lid2: String in early_counts:
+		early_ok = early_ok and int(visible_counts[lid2]) == int(early_counts[lid2])
 	var late_ok: bool = true
 	for lid3: String in ["3_1", "3_2"]:
 		late_ok = late_ok and int(visible_counts[lid3]) == 5
@@ -241,7 +242,7 @@ func _scene_checks() -> void:
 		late_ok = late_ok and int(visible_counts[lid4]) == 6   # the Repair tab joins from 3.3
 	for lid5: String in ["3_5", "sandbox"]:
 		late_ok = late_ok and int(visible_counts[lid5]) == 7   # the Limiting factor tab joins from 3.5
-	_check(tab_rule_ok and early_ok and late_ok, "scene: the Rest / Jog tab is hidden in every lesson before rest_jog unlocks (Chapters 1 and 2 show four tabs) and shown from 3.1 and in the sandbox")
+	_check(tab_rule_ok and early_ok and late_ok, "scene: the Rest / Jog tab is hidden in every lesson before rest_jog unlocks (Chapters 1 and 2 show one to four tabs) and shown from 3.1 and in the sandbox")
 	gs.set_lesson("3_1")
 	await process_frame
 	await process_frame

@@ -2,7 +2,7 @@ class_name ActivityTab
 extends VBoxContainer
 ## The "Rest / Jog" tab (Lesson 3.1 on): hosts the ActivityPanel. It is its own tab because the Body tab's view
 ## picker has no room for another button at 1180 px (a second picker row would cost the views 30 px of height).
-## Before 3.1 it only says it is not ready, like the Lab Report tab.
+## Before 3.1 it only says it is not yet available in this lesson, like the Lab Report tab.
 
 var panel: ActivityPanel = null
 
@@ -20,7 +20,7 @@ func rebuild() -> void:
 	panel = null
 	if not GameState.lesson.has_feature("rest_jog"):
 		var l: Label = Label.new()
-		l.text = "Rest / Jog is not ready yet."
+		l.text = "Rest / Jog is not yet available in this lesson."
 		add_child(l)
 		return
 	panel = ActivityPanel.new(ActivityModel.new(GameState.lesson.has_feature("athlete_profile")), _resolve_entry)

@@ -17,7 +17,7 @@ func rebuild() -> void:
 	panel = null
 	if not GameState.lesson.has_feature("limiting_factor"):
 		var l: Label = Label.new()
-		l.text = "Find the limiting factor is not ready yet."
+		l.text = "The limiting-factor view is not yet available in this lesson."
 		add_child(l)
 		return
 	panel = LimitingFactorPanel.new(LimitingModel.new(GameState.lesson.has_feature("athlete_profile")))

@@ -2,7 +2,7 @@ class_name TissueRules
 extends RefCounted
 ## What fits through a tissue gate, and why. Pure logic: the views only show the answer.
 ## Size order (docs/STYLE.md): water < oxygen < carbon dioxide < glucose < amino acid < protein < starch.
-## A molecule passes when it is small enough for the opening AND moves the way that gate allows.
+## A molecule fits when it is small enough for the opening; the way it moves then depends on where there is more of it.
 
 const LOCKED_GLUCOSE_TEXT: String = "Glucose cannot get in. The cell's glucose gate needs insulin to open, and there is too little."
 
@@ -58,38 +58,39 @@ func fits_opening(molecule_id: String) -> bool:
 	return not m.is_empty() and int(m["size"]) <= opening_limit
 
 
-## direction: "in" or "out". variant: "" or "insulin_low" (only ever passed for an Elyse view that is allowed to show it).
-## Returns {passes: bool, reason: "ok"|"too_big"|"wrong_way"|"locked", text: String}.
-func try_pass(gate_id: String, molecule_id: String, direction: String, variant: String = "") -> Dictionary:
+## Two separate questions. Does it fit? Only size decides (opening_limit). Which way does it go? Where there is more of it:
+## a gas or water spreads (diffusion) from the side with more to the side with less. Nutrients and glucose are just "taken in".
+## variant: "" or "insulin_low" (only ever passed for an Elyse view that is allowed to show it).
+## Returns {passes, reason: "ok"|"too_big"|"locked"|"no_move", text, to (side index it moves toward, -1 = none), from (side index, -1),
+## cause ("diffusion" or ""), sides: [left name, right name]}. A molecule that fits is never refused because of direction.
+func try_pass(gate_id: String, molecule_id: String, variant: String = "") -> Dictionary:
 	var m: Dictionary = molecule(molecule_id)
 	if m.is_empty() or not gates.has(gate_id):
-		return {"passes": false, "reason": "wrong_way", "text": ""}
+		return {"passes": false, "reason": "too_big", "text": "", "to": -1, "from": -1, "cause": "", "sides": []}
 	var g: Dictionary = gates[gate_id]
+	var sides: Array = g["sides"] as Array
 	var name: String = String(m["name"])
 	if not fits_opening(molecule_id):
 		var text: String = "%s is too big to fit through the %s opening." % [name, String(g["name"]).to_lower()]
 		var parts: String = String(m["breaks_into"])
 		if parts != "":
 			text += " It has to be broken down into %s first, and those fit." % parts
-		return {"passes": false, "reason": "too_big", "text": text}
-	var allowed: Array = g[direction] as Array
-	if not allowed.has(molecule_id):
-		var text2: String
-		if bool(m["made_inside"]) and direction == "in":
-			text2 = "%s is made inside cells, so it does not come in from outside here. It leaves instead." % name
-		else:
-			text2 = "%s does not move %s at the %s." % [name, direction, String(g["name"]).to_lower()]
-		return {"passes": false, "reason": "wrong_way", "text": text2}
-	if variant == "insulin_low" and gate_id == "membrane" and molecule_id == "glucose" and direction == "in":
-		return {"passes": false, "reason": "locked", "text": LOCKED_GLUCOSE_TEXT}
-	var where: String = ("into " + String(g["into"])) if direction == "in" else "out"
-	return {"passes": true, "reason": "ok", "text": "%s is small enough and moves %s here." % [name, where]}
+		return {"passes": false, "reason": "too_big", "text": text, "to": -1, "from": -1, "cause": "", "sides": sides}
+	var moves: Dictionary = g["moves"] as Dictionary
+	if not moves.has(molecule_id):
+		var other: String = "%s fits through the %s opening. It is not one of the molecules that moves across here, so nothing carries it through." % [name, String(g["name"]).to_lower()]
+		return {"passes": true, "reason": "no_move", "text": other, "to": -1, "from": -1, "cause": "", "sides": sides}
+	var mv: Dictionary = moves[molecule_id] as Dictionary
+	var to: int = int(mv["to"])
+	if variant == "insulin_low" and gate_id == "membrane" and molecule_id == "glucose":
+		return {"passes": false, "reason": "locked", "text": LOCKED_GLUCOSE_TEXT, "to": to, "from": 1 - to, "cause": "", "sides": sides}
+	return {"passes": true, "reason": "ok", "text": String(mv["text"]), "to": to, "from": 1 - to, "cause": String(mv["cause"]), "sides": sides}
 
 
-## Every molecule that passes `gate_id` in `direction` (no variant).
-func passing(gate_id: String, direction: String) -> Array[String]:
+## Every molecule that fits and moves across `gate_id` (has a direction there, no variant), smallest first.
+func moving(gate_id: String) -> Array[String]:
 	var out: Array[String] = []
 	for id: String in ladder():
-		if bool(try_pass(gate_id, id, direction)["passes"]):
+		if int(try_pass(gate_id, id)["to"]) >= 0 and bool(try_pass(gate_id, id)["passes"]):
 			out.append(id)
 	return out

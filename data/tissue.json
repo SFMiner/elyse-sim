@@ -11,19 +11,35 @@
 	],
 	"gates": {
 		"villus": {
-			"name": "Villus", "place": "the wall of the small intestine", "into": "the blood",
-			"in": ["water", "glucose", "amino_acid"], "out": [],
+			"name": "Villus", "place": "the wall of the small intestine",
+			"sides": ["Inside the small intestine", "Blood"],
+			"moves": {
+				"water": {"to": 1, "cause": "", "text": "Water fits through. It passes into the blood."},
+				"glucose": {"to": 1, "cause": "", "text": "Glucose fits through. It passes into the blood."},
+				"amino_acid": {"to": 1, "cause": "", "text": "Amino acid fits through. It passes into the blood."}
+			},
 			"about": "A villus is a tiny finger on the wall of the small intestine. Digested food passes through its thin wall into the blood."
 		},
 		"alveolus": {
-			"name": "Alveolus", "place": "the end of an airway in the lung", "into": "the blood",
-			"in": ["oxygen"], "out": ["carbon_dioxide"],
-			"about": "An alveolus is a tiny air sac at the end of an airway. Oxygen passes into the blood and carbon dioxide passes out."
+			"name": "Alveolus", "place": "the end of an airway in the lung",
+			"sides": ["Air in the alveolus", "Blood"],
+			"moves": {
+				"oxygen": {"to": 1, "cause": "diffusion", "text": "Oxygen fits through. There is more oxygen in the air in the alveolus than in the blood, so it spreads into the blood."},
+				"carbon_dioxide": {"to": 0, "cause": "diffusion", "text": "Carbon dioxide fits through. There is more carbon dioxide in the blood than in the air in the alveolus, so it spreads out into the air."}
+			},
+			"about": "An alveolus is a tiny air sac at the end of an airway. Oxygen and carbon dioxide both fit through its thin wall. Each one moves by diffusion: from where there is more of it to where there is less."
 		},
 		"membrane": {
-			"name": "Cell membrane", "place": "the edge of a cell", "into": "the cell",
-			"in": ["oxygen", "glucose", "amino_acid"], "out": ["carbon_dioxide", "water"],
-			"about": "The cell membrane is the edge of a cell. Small molecules the cell needs pass in. Carbon dioxide and water are made inside the cell and pass out."
+			"name": "Cell membrane", "place": "the edge of a cell",
+			"sides": ["Outside the cell", "Inside the cell"],
+			"moves": {
+				"oxygen": {"to": 1, "cause": "diffusion", "text": "Oxygen fits through. The cell uses oxygen up, so there is more oxygen outside the cell than inside, and it spreads in."},
+				"glucose": {"to": 1, "cause": "", "text": "Glucose fits through. It passes into the cell."},
+				"amino_acid": {"to": 1, "cause": "", "text": "Amino acid fits through. It passes into the cell."},
+				"carbon_dioxide": {"to": 0, "cause": "diffusion", "text": "Carbon dioxide fits through. The cell makes it, so there is more carbon dioxide inside the cell than outside, and it spreads out."},
+				"water": {"to": 0, "cause": "diffusion", "text": "Water fits through. The cell makes water, so there is more water inside the cell than outside, and it spreads out."}
+			},
+			"about": "The cell membrane is the edge of a cell. Small molecules fit through it. Oxygen, carbon dioxide and water move by diffusion: from where there is more of them to where there is less. The cell also takes in glucose and amino acids."
 		}
 	},
 	"cells": [
@@ -44,5 +60,5 @@
 		}
 	],
 	"demand_words": ["None", "Low", "Medium", "High"],
-	"made_inside_text": "Carbon dioxide and water are made inside cells. They never come in from outside."
+	"made_inside_text": "Cells make carbon dioxide and water, so there is more of them inside and they spread out. Cells use up oxygen, so it spreads in."
 }

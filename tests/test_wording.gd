@@ -7,12 +7,13 @@ extends SceneTree
 ## of every control, and assert that no condition name appears before Lesson 2.2, and that from 2.2 on a condition name
 ## never sits in a sentence about Elyse unless the sentence says it is a what-if. Every allow-list entry has its reason.
 
-const EXPECTED_CHECKS: int = 15
+const EXPECTED_CHECKS: int = 16
 const LESSONS: Array[String] = ["1_2", "1_3", "2_1", "2_2", "2_3", "2_4", "2_5", "2_6", "2_7", "3_1", "3_2", "3_3", "3_4", "3_5", "sandbox"]
 const SCAN_DIRS: Array[String] = ["res://scripts", "res://data"]
 const CONDITIONS: Array[String] = ["diabetes", "anemia", "pancreas", "asthma", "slow circulation"]
 ## Always banned (lower case). Word-boundary matched in code below.
-const BANNED: Array[String] = ["atp", "ribosome", "ribosomes", "energy transfer", "energy stored", "energy storage", "hemoglobin", "elisa", "glycolysis", "ketone", "ketones"]
+const BANNED: Array[String] = ["atp", "ribosome", "ribosomes", "energy transfer", "energy stored", "energy storage", "hemoglobin", "elisa", "glycolysis", "ketone", "ketones",
+	"not ready yet", "never come in", "does not come in from outside"]
 const BLOOD_WORDS: Array[String] = ["blood", "vein", "rbc", "red blood"]
 const COLOUR_WORDS: Array[String] = ["blue", "purple", "bluish", "violet"]
 ## Files whose strings are not student-facing, with the reason.
@@ -188,6 +189,8 @@ func _runtime_scan() -> void:
 	var seen: int = 0
 	var named: int = 0
 	var passed_by_list: Dictionary = {}
+	var locked_msgs: Array[String] = []
+	var locked_bad: Array[String] = []
 	var lessons: LessonProfile = LessonProfile.load_from()
 	for lid: String in LESSONS:
 		gs.set_lesson(lid)
@@ -204,6 +207,12 @@ func _runtime_scan() -> void:
 			await process_frame
 			_visible_text(tabs.get_child(i), texts)
 		seen += texts.size()
+		for t0: String in texts:
+			if t0.contains("available") or t0.contains("not yet"):
+				if t0.ends_with(" is not yet available in this lesson."):
+					locked_msgs.append(t0)
+				elif t0.contains("not yet available"):
+					locked_bad.append("%s: %s" % [lid, t0.left(70)])
 		for t: String in texts:
 			for sentence: String in _sentences(t):
 				var low: String = sentence.to_lower()
@@ -227,6 +236,7 @@ func _runtime_scan() -> void:
 		print("HIT early condition name: ", h)
 	for h: String in elyse_hits:
 		print("HIT Elyse + condition: ", h)
+	_check(locked_bad.is_empty() and locked_msgs.is_empty(), "runtime: no visible tab in any lesson shows a locked message (tabs that are not open yet are hidden) %s" % str(locked_msgs.slice(0, 3) + locked_bad.slice(0, 3)))
 	_check(seen > 300, "runtime: the scan reads the visible text of every tab in every lesson (%d strings)" % seen)
 	_check(named > 20, "runtime: the scan is not vacuous, it does see condition names in the later lessons (%d strings)" % named)
 	_check(early_hits.is_empty(), "runtime: no condition name is visible in Lessons 1.2 to 2.1 (the case is not committed)")

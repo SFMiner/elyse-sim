@@ -7,7 +7,7 @@ const shots = process.argv[2] || 'shots';
 let failures = 0;
 function check(ok, label) { console.log((ok ? 'PASS ' : 'FAIL ') + label); if (!ok) { failures++; } }
 // Targets in CSS px inside the frame, measured from shots/frames/touch-*.png at 360x640 (the view is 440 base px wide).
-const TAB_JOURNAL = [151, 51], TAB_BODY_AFTER_1_ARROW = [179, 51], ARROW_RIGHT = [338, 51], TAB_LIMITING_AFTER_5_ARROWS = [194, 51], ACTIVITY = [44, 279], CHECK_AFTER_ACTIVITY = [165, 279];   // card 1 (a body at Rest) is limited by Activity; once chosen its button widens, so Check moves right
+const TAB_JOURNAL = [151, 51], TAB_BODY = [207, 51], ARROW_RIGHT = [338, 51], TAB_LIMITING_AFTER_5_ARROWS = [194, 51], ACTIVITY = [44, 279], CHECK_AFTER_ACTIVITY = [165, 279];   // card 1 (a body at Rest) is limited by Activity; once chosen its button widens, so Check moves right
 async function boot(browser, query) {
 	const ctx = await browser.newContext({ viewport: { width: 380, height: 720 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
 	const page = await ctx.newPage();
@@ -51,7 +51,7 @@ async function changed(s, action, label) {
 	await s.ctx.close();
 	s = await boot(browser, 'lesson=2_4');
 	check(s.logs.some(l => l.includes('elyse: boot ok lesson=2_4')), 'touch, Chapter 2 (lesson 2.4): boots');
-	await changed(s, async () => { await tap(s, ARROW_RIGHT); await tap(s, TAB_BODY_AFTER_1_ARROW); }, 'touch, Chapter 2: the right tab arrow, then tapping the Body tab, changes the view');
+	await changed(s, () => tap(s, TAB_BODY), 'touch, Chapter 2 (three tabs, no arrows needed): tapping the Body tab changes the view');
 	await s.frame.screenshot({ path: `${shots}/touch-2_4-body.png` });
 	// The strip with the right-hand controls (Digestive, Respiratory, ...), cropped inside the frame so the focus border cannot count.
 	const strip = () => s.page.screenshot({ clip: { x: s.box.x + 20, y: s.box.y + 78, width: s.box.width - 40, height: 40 } });

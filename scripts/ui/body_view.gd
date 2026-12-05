@@ -62,7 +62,7 @@ func rebuild() -> void:
 	var tissue: bool = lesson.has_feature("tissue_gates")
 	if not modules and not tissue:
 		var l: Label = Label.new()
-		l.text = "The body views are not ready yet."
+		l.text = "Body views are not yet available in this lesson."
 		add_child(l)
 		return
 	compare.athlete_allowed = lesson.has_feature("athlete_profile")

@@ -23,7 +23,7 @@ func rebuild() -> void:
 	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var gate: Dictionary = GameState.gate()
 	if not GameState.lesson.has_feature("lab_report"):
-		l.text = "The Lab Report is not ready yet."
+		l.text = "The Lab Report is not yet available in this lesson."
 		add_child(l)
 	elif bool(gate["open"]):
 		l.text = "The Lab Report is open. Compare each condition's row with Elyse's row, rule conditions out, then choose the one the evidence supports."

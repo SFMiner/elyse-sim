@@ -1,6 +1,6 @@
 class_name CaseShell
 extends VBoxContainer
-## Header plus the three case-file tabs. Escape, or Tab past the last control, leaves the game.
+## Header plus the case-file tabs (each shown only once its lesson feature is on). Escape, or Tab past the last control, leaves the game.
 
 var _exit_button: Button
 var _lesson_label: Label = null
@@ -9,6 +9,9 @@ var _body: BodyView = null
 var _activity: ActivityTab = null
 var _repair: RepairTab = null
 var _limiting: LimitingTab = null
+## Every tab and the lesson feature that opens it ("" = always). A tab that is not open yet is hidden, not shown empty.
+## Order is the order in the tab bar. Filled in _ready with the real nodes.
+var _tab_table: Array[Array] = []
 
 
 func _ready() -> void:
@@ -52,7 +55,9 @@ func _ready() -> void:
 	tabs.add_child(limiting)
 	tabs.set_tab_title(limiting.get_index(), "Limiting factor")
 	_limiting = limiting
-	_update_activity_tab()
+	_tab_table = [[board, ""], [journal, "journal"], [lab, "lab_report"], [body, "tissue_gates"], [activity, "rest_jog"], [repair, "protein_repair"], [limiting, "limiting_factor"]]
+	_tabs = tabs
+	_update_tab_visibility()
 	get_tree().root.size_changed.connect(_fit_tabs)
 	# The tab-bar scroll arrows are the only way to reach hidden tabs on a phone: 54 base px wide (44 CSS px at the smallest scale).
 	for pair: Array in [["decrement", "tab_arrow_left"], ["decrement_highlight", "tab_arrow_left_hi"], ["increment", "tab_arrow_right"], ["increment_highlight", "tab_arrow_right_hi"]]:
@@ -97,9 +102,13 @@ func _fit_tabs() -> void:
 func _on_view_requested(target: String) -> void:
 	if _tabs == null or _body == null:
 		return
-	if target == "activity" and _activity != null:
+	# never switch to a tab that is not open in this lesson
+	var wanted: Control = _activity if (target == "activity" or target == "activity_athlete") else _body
+	if wanted == null or _tabs.is_tab_hidden(wanted.get_index()):
+		return
+	if target == "activity":
 		_tabs.current_tab = _activity.get_index()
-	elif target == "activity_athlete" and _activity != null:
+	elif target == "activity_athlete":
 		_tabs.current_tab = _activity.get_index()
 		if _activity.panel != null:
 			_activity.panel.choose("athlete", "jog")
@@ -108,19 +117,22 @@ func _on_view_requested(target: String) -> void:
 		_body.jump(target)
 
 
-## The Rest / Jog tab exists for the student only once rest_jog unlocks (Lesson 3.1 on, and the sandbox):
-## before that, Chapters 1 and 2 show the same four tabs as ever.
-func _update_activity_tab() -> void:
-	if _tabs != null and _activity != null:
-		_tabs.set_tab_hidden(_activity.get_index(), not GameState.lesson.has_feature("rest_jog"))
-	if _tabs != null and _repair != null:
-		_tabs.set_tab_hidden(_repair.get_index(), not GameState.lesson.has_feature("protein_repair"))
-	if _tabs != null and _limiting != null:
-		_tabs.set_tab_hidden(_limiting.get_index(), not GameState.lesson.has_feature("limiting_factor"))
+## Shows each tab only when its lesson feature is on (see _tab_table); a tab that is not open yet is hidden, so Lesson 1.2 shows
+## the Evidence board alone. If the tab being looked at just became hidden, go to the Evidence board (the first tab).
+func _update_tab_visibility() -> void:
+	if _tabs == null:
+		return
+	var was_on: int = _tabs.current_tab
+	for entry: Array in _tab_table:
+		var tab: Control = entry[0] as Control
+		var feature: String = String(entry[1])
+		_tabs.set_tab_hidden(tab.get_index(), feature != "" and not GameState.lesson.has_feature(feature))
+	if _tabs.is_tab_hidden(was_on) or _tabs.is_tab_hidden(_tabs.current_tab):
+		_tabs.current_tab = 0
 
 
 func _on_lesson_changed() -> void:
-	_update_activity_tab()
+	_update_tab_visibility()
 	if _lesson_label != null:
 		_lesson_label.text = GameState.lesson.label()
 
