@@ -44,6 +44,11 @@ var segment_switch_t: Array[float] = []
 var organs: Dictionary = {}
 ## Organ ids in a stable display order (used for quiz-2 cards and drawing).
 var organ_order: Array[String] = []
+## Where the ring goes for each organ: the pink dot at the end of the organ's pointer line in the artwork (NOT the label box,
+## which sits beside the art, and NOT the food's stop). organ id -> Array[Vector2] in map space, one point per dot (an organ
+## with two pointers has two). Measured from the placeholder art by finding the dots; they MUST be re-measured when
+## Sean's final art replaces the traced placeholder (tests/test_anchors.gd checks they lie on the art and are distinct).
+var organ_anchors: Dictionary = {}
 ## Organ ids offered as wrong-answer cards in quiz part 1 (the traveller never passes through them).
 var quiz_distractors: Array[String] = []
 ## Quiz part 1: helper organs the student must label (drop each card on its own box) before

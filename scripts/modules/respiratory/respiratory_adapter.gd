@@ -59,22 +59,15 @@ func _ready() -> void:
 
 
 func _organ_focused(oid: String) -> void:
-	_below.set_highlight(_station_of_organ(oid))
+	_below.set_organ_highlight(_system.organ_anchors.get(oid, []))
 
 
 func _organ_pressed(oid: String) -> void:
+	_below.set_organ_highlight(_system.organ_anchors.get(oid, []))
 	var info: Dictionary = _system.organs[oid]
 	_caption.text = "%s: %s." % [info["name"], String(info["function"]).trim_suffix(".")]
 	if oid == "bronchioles" or oid == "left_lung" or oid == "right_lung":
 		zoom_requested.emit("alveolus")
-
-
-func _station_of_organ(oid: String) -> int:
-	for i: int in _system.station_count():
-		var st: Dictionary = _system.stations[i]
-		if (st["boxes"] as Array).has(oid) or (st["helpers"] as Array).has(oid):
-			return i
-	return -1
 
 
 func _layout() -> void:

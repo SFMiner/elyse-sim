@@ -5,7 +5,7 @@ extends SceneTree
 ## "Leave game" button leaves the game. The focus ring is checked against the theme the game really runs with.
 ## Lessons 2.7 and 3.5 are also run with the Lab Report open (a fixture release hash and injected progress, never a code).
 
-const EXPECTED_CHECKS: int = 28
+const EXPECTED_CHECKS: int = 30
 const LESSONS: Array[String] = ["1_2", "1_3", "2_1", "2_2", "2_3", "2_4", "2_5", "2_6", "2_7", "3_1", "3_2", "3_3", "3_4", "3_5", "sandbox"]
 const FIXTURE_CODE: String = "GateFixtureCode7890"
 
@@ -13,6 +13,8 @@ var _pass: int = 0
 var _fail: int = 0
 var _controls_seen: int = 0
 var _classes: Dictionary = {}
+var _ring_fail: Array[String] = []
+var _ring_worst: float = 99.0
 
 
 func _check(ok: bool, what: String) -> void:
@@ -26,7 +28,7 @@ func _check(ok: bool, what: String) -> void:
 func _init() -> void:
 	await process_frame
 	await _focus_checks()
-	print("INFO focusable controls checked: %d, classes: %s" % [_controls_seen, str(_classes)])
+	print("INFO focusable controls checked: %d, classes: %s, worst live ring contrast %.1f:1" % [_controls_seen, str(_classes), _ring_worst])
 	print("focus tests: %d passed, %d failed (expected total %d)" % [_pass, _fail, EXPECTED_CHECKS])
 	quit(1 if (_fail > 0 or _pass != EXPECTED_CHECKS) else 0)
 
@@ -49,6 +51,7 @@ func _focus_checks() -> void:
 		await process_frame
 		var report: Dictionary = await _walk_lesson(tabs, exit_button)
 		_check(bool(report["ok"]), "lesson %s: %s" % [id, String(report["why"])])
+	_check(_ring_fail.is_empty(), "focus ring: every focusable control in every lesson and tab shows a ring at least 3:1 against its own fill and the panel behind it (worst %.1f:1) %s" % [_ring_worst, str(_ring_fail.slice(0, 4))])
 	# the Lab Report open, through the same seam the gate tests use
 	gs.release = {"algo": "sha256", "prefix": "elyse-release|", "hash": ("elyse-release|" + FIXTURE_CODE).sha256_text()}
 	gs.lesson.release_code = FIXTURE_CODE
@@ -79,6 +82,21 @@ func _focus_checks() -> void:
 	_check(not bool(trapped["ok"]) and String(trapped["why"]).contains("trap"), "detector: a button that traps the Tab key is caught (%s)" % String(trapped["why"]).left(60))
 	plant.free()
 	_ring_checks(tabs)
+	# the live ring check itself: a button with a light fill, drawn with the theme's yellow ring, is caught (about 1.4:1 on white)
+	var before_fail: int = _ring_fail.size()
+	var worst_before: float = _ring_worst
+	var pale: Button = Button.new()
+	pale.text = "Pale"
+	var pale_fill: StyleBoxFlat = StyleBoxFlat.new()
+	pale_fill.bg_color = Color.WHITE
+	pale.add_theme_stylebox_override("normal", pale_fill)
+	tabs.get_child(0).add_child(pale)
+	await process_frame
+	_live_ring(pale, "planted")
+	_check(_ring_fail.size() == before_fail + 1, "detector: a light button with the yellow ring is caught by the live ring check (%s)" % (str(_ring_fail.back()) if _ring_fail.size() > before_fail else "not caught"))
+	_ring_fail.resize(before_fail)
+	_ring_worst = worst_before
+	pale.queue_free()
 	# Tab on the last control leaves the game; Tab on any other does not
 	SkHost.leave_count = 0
 	exit_button.grab_focus()
@@ -130,6 +148,8 @@ func _walk_lesson(tabs: TabContainer, exit_button: Button, plant: Control = null
 			if c.focus_mode == Control.FOCUS_ALL and c.is_visible_in_tree() and not (c is BaseButton and (c as BaseButton).disabled):
 				cands.append(c)
 		total += cands.size()
+		for c: Control in cands:
+			_live_ring(c, title)
 		_controls_seen += cands.size()
 		if title == "Lab Report" and not cands.is_empty():
 			lab_controls = true
@@ -194,6 +214,46 @@ func _ring_checks(tabs: TabContainer) -> void:
 	_check(worst_panel >= 3.0, "focus ring: the outline is at least 3:1 against the panel behind the control (worst %.1f:1)" % worst_panel)
 	var tab_focus: StyleBox = tabs.get_theme_stylebox("tab_focus")
 	_check(tab_focus != null and not (tab_focus is StyleBoxEmpty), "focus ring: the tab bar draws a focus style")
+
+
+## The live check: the ring this control really draws (theme and overrides), against the colour of its own fill and of the
+## nearest painted thing behind it (an ancestor Panel / PanelContainer, else the clear colour). A two-tone ring (a dark halo
+## round a light line) passes if either tone reaches 3:1 on each.
+func _live_ring(c: Control, title: String) -> void:
+	var focus: StyleBox = c.get_theme_stylebox("tab_focus" if c is TabBar else "focus")
+	if focus == null or focus is StyleBoxEmpty:
+		if not (c is ScrollContainer or c is ScrollBar or c is TabBar or c is Slider):
+			_ring_fail.append("%s: a %s draws no ring" % [title, c.get_class()])
+		return
+	if not (focus is StyleBoxFlat):
+		return
+	var f: StyleBoxFlat = focus as StyleBoxFlat
+	var tones: Array[Color] = [f.border_color]
+	if f.shadow_size > 0 and f.shadow_color.a >= 0.9:
+		tones.append(f.shadow_color)
+	var behind: Color = RenderingServer.get_default_clear_color()
+	var n: Node = c.get_parent()
+	while n != null:
+		if n is Panel or n is PanelContainer:
+			var sb: StyleBox = (n as Control).get_theme_stylebox("panel")
+			if sb is StyleBoxFlat and (sb as StyleBoxFlat).bg_color.a >= 0.99:
+				behind = (sb as StyleBoxFlat).bg_color
+				break
+		n = n.get_parent()
+	var fill: Color = behind
+	var normal: StyleBox = c.get_theme_stylebox("normal") if c is BaseButton else null
+	if normal is StyleBoxFlat and (normal as StyleBoxFlat).bg_color.a >= 0.99:
+		fill = (normal as StyleBoxFlat).bg_color
+	for bg: Color in [fill, behind]:
+		var best: float = 0.0
+		for t: Color in tones:
+			best = maxf(best, _contrast(t, bg))
+		_ring_worst = minf(_ring_worst, best)
+		if best < 3.0:
+			_ring_fail.append("%s: '%s' (%s) ring %.1f:1" % [title, _name_of(c), c.get_class(), best])
+			return
+	if f.border_width_left < 3 and not (f.shadow_size > 0):
+		_ring_fail.append("%s: '%s' (%s) ring is %d px" % [title, _name_of(c), c.get_class(), f.border_width_left])
 
 
 static func _luminance(c: Color) -> float:

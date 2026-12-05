@@ -30,12 +30,36 @@ func _init() -> void:
 	min_travel_time = 1.0
 	max_travel_time = 6.0
 	_build_organs()
+	_build_anchors()
 	_build_stations()
 	_build_segments()
 	# Where each leg crosses into the next organ's shape. Measured by testing every path point
 	# against the SVG's named shapes (_Path_OralCavity, _Path_Esophagus, StomachWalls,
 	# SmallIntestine, UpperColon, LowerColon = the purple rectum). Re-measure if the art changes.
 	segment_switch_t = [0.375, 0.18, 0.68, 0.13, 0.63, 0.734]
+
+
+## Map-space point of a pixel in digestive_background.png (2 px per map unit; the picture's top-left is background_rect.position).
+func _px(x: float, y: float) -> Vector2:
+	return background_rect.position + Vector2(x, y) * 0.5
+
+
+## Pixel positions of the artwork's pink pointer dots, measured on the placeholder art. Re-measure for the final art.
+func _build_anchors() -> void:
+	organ_anchors = {
+		"teeth": [_px(538, 251)],
+		"tongue": [_px(598, 284)],
+		"salivary": [_px(716, 224), _px(600, 337)],
+		"esophagus": [_px(694, 520)],
+		"liver": [_px(500, 776)],
+		"gallbladder": [_px(524, 864)],
+		"stomach": [_px(758, 826)],
+		"pancreas": [_px(681, 931)],
+		"small_intestine": [_px(684, 1099)],
+		"large_intestine": [_px(568, 963)],
+		"appendix": [_px(510, 1277)],
+		"rectum": [_px(677, 1382)],
+	}
 
 
 func _box(x0: float, y0: float, x1: float, y1: float) -> Rect2:

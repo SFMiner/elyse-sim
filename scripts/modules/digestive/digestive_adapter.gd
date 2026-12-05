@@ -73,22 +73,15 @@ func _build_buttons() -> void:
 
 
 func _organ_focused(oid: String) -> void:
-	_view.set_highlight(_station_of_organ(oid))
+	_view.set_organ_highlight(_system.organ_anchors.get(oid, []))
 
 
 func _organ_pressed(oid: String) -> void:
+	_view.set_organ_highlight(_system.organ_anchors.get(oid, []))
 	var info: Dictionary = _system.organs[oid]
 	_caption.text = "%s: %s." % [info["name"], String(info["function"]).trim_suffix(".")]
 	if oid == "small_intestine":
 		zoom_requested.emit("villus")
-
-
-func _station_of_organ(oid: String) -> int:
-	for i: int in _system.station_count():
-		var st: Dictionary = _system.stations[i]
-		if (st["boxes"] as Array).has(oid) or (st["helpers"] as Array).has(oid):
-			return i
-	return -1
 
 
 func _layout() -> void:

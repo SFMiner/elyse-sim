@@ -18,6 +18,7 @@ var _above_gas: bool = false
 var _textures: Array[Texture2D] = []
 var _layers: Array[Dictionary] = []
 var _highlight: int = -1
+var _points: Array[Vector2] = []
 var _pulse: float = 0.0
 var _breath: float = 0.0
 
@@ -63,8 +64,20 @@ func _draw_rows(tex: Texture2D, layer: Dictionary) -> void:
 		y += h
 
 
+## Rings the pointer dot(s) of one organ (map-space points from the system's organ_anchors); an empty array clears it.
+func set_organ_highlight(points: Array) -> void:
+	_points.clear()
+	for p: Variant in points:
+		_points.append(p as Vector2)
+	_highlight = -1
+	_pulse = PULSE_SECONDS if Motion.reduced() else 0.0
+	set_process(not _points.is_empty() and not Motion.reduced())
+	queue_redraw()
+
+
 ## -1 = none. Otherwise a pulsing ring is drawn around that station.
 func set_highlight(index: int) -> void:
+	_points.clear()
 	if _system == null or _above_gas or index < 0 or index >= _system.station_count():
 		_highlight = -1
 	else:
@@ -101,10 +114,15 @@ func _draw() -> void:
 		draw_texture_rect(tex, layer["rect"], false)
 	draw_set_transform_matrix(Transform2D.IDENTITY)
 	if _highlight >= 0:
-		var hp: Vector2 = _system.station_pos(_highlight)
-		var wave: float = 0.5 + 0.5 * sin(_pulse * 6.0)
-		var ring_r: float = 17.0 + 4.0 * wave
-		draw_arc(hp, ring_r + 5.0, 0.0, TAU, 48, Color(COL_HIGHLIGHT.r, COL_HIGHLIGHT.g, COL_HIGHLIGHT.b, 0.35 * (1.0 - wave)), 4.0, true)
-		# White edge so the orange ring still shows on pink and orange tissue.
-		draw_arc(hp, ring_r, 0.0, TAU, 48, Color.WHITE, 8.0, true)
-		draw_arc(hp, ring_r, 0.0, TAU, 48, COL_HIGHLIGHT, 4.0, true)
+		_draw_ring(_system.station_pos(_highlight))
+	for p: Vector2 in _points:
+		_draw_ring(p)
+
+
+func _draw_ring(hp: Vector2) -> void:
+	var wave: float = 0.5 + 0.5 * sin(_pulse * 6.0)
+	var ring_r: float = 17.0 + 4.0 * wave
+	draw_arc(hp, ring_r + 5.0, 0.0, TAU, 48, Color(COL_HIGHLIGHT.r, COL_HIGHLIGHT.g, COL_HIGHLIGHT.b, 0.35 * (1.0 - wave)), 4.0, true)
+	# White edge so the orange ring still shows on orange organs.
+	draw_arc(hp, ring_r, 0.0, TAU, 48, Color.WHITE, 8.0, true)
+	draw_arc(hp, ring_r, 0.0, TAU, 48, COL_HIGHLIGHT, 4.0, true)

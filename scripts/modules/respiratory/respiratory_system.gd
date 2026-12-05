@@ -137,6 +137,7 @@ func _init() -> void:
 	max_travel_time = 4.0
 	_build_cumulative()
 	_build_layers()
+	_build_anchors()
 	_build_organs()
 	_build_questions()
 	_build_stations()
@@ -174,6 +175,28 @@ func layer_row_scale(motion: String, breath: float, y: float) -> Vector2:
 
 func _scale_about(pivot: Vector2, s: Vector2) -> Transform2D:
 	return Transform2D(0.0, s, 0.0, pivot - pivot * s)
+
+
+## Map-space point of a pixel in labels.png (2 px per map unit; the layer's top-left is at (0, 85.5)).
+func _px(x: float, y: float) -> Vector2:
+	return Vector2(x * 0.5, y * 0.5 + 85.5)
+
+
+## Pixel positions of the artwork's pointer dots on labels.png, measured on the placeholder art. Re-measure for the final art.
+func _build_anchors() -> void:
+	organ_anchors = {
+		"nasal": [_px(519, 101)],
+		"oral": [_px(521, 224)],
+		"pharynx": [_px(656, 249)],
+		"larynx": [_px(610, 350)],
+		"trachea": [_px(647, 517)],
+		"right_bronchus": [_px(540, 623)],
+		"left_bronchus": [_px(680, 637)],
+		"bronchioles": [_px(796, 631), _px(782, 752)],
+		"left_lung": [_px(837, 805)],
+		"right_lung": [_px(463, 834)],
+		"diaphragm": [_px(615, 918)],
+	}
 
 
 func _build_organs() -> void:
