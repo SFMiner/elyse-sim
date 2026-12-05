@@ -39,8 +39,8 @@ Walk every lesson 1.2 to 3.5 in the browser against GDD section 8 (a table: less
 
 ## 4. Decisions (answered)
 1. Scope is right (GDD section 12 step 8). Chapter 4 stays out.
-2. Screen reader: report only until Sean answers; does not block 5.1 to 5.3.
-3. Performance floor: report numbers until Sean answers; does not block anything before 5.5's limit.
+2. Screen reader (Sean answered): report, then he decides. 5.3 measures what a screen reader gets now and estimates the cost of porting the data-detectives announcer (files, hooks, lean-template risk), then stops.
+3. Performance (Sean answered): no floor. 5.5 reports numbers only (fps for the three heavy views at 4x CPU slowdown, boot time, pack size). 5.5 is no longer held.
 4. Art authorship: answered, see 5.7.
 
 ## 5. Risks
