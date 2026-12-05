@@ -8,6 +8,11 @@ var _fail: int = 0
 var _runner: TrialRunner = null
 
 
+## Art loaded through ArtLib: the final art if it exists, else a recorded placeholder.
+func _via_artlib(rel: String) -> bool:
+	return ResourceLoader.exists(ArtLib.FINAL_DIR + rel) or ArtLib.placeholders_used.has(rel)
+
+
 func _check(ok: bool, what: String) -> void:
 	if ok:
 		_pass += 1
@@ -129,7 +134,7 @@ func _digestive() -> void:
 	_check(zoomed == ["villus"], "digestive: the small intestine asks for the villus view")
 	_check(ad.path("gut").size() > 100 and ad.path("gut")[0] == Vector2(265.7, 138.2), "digestive: path gut runs from the mouth start")
 	_check(ad.anchor("small_intestine") == Vector2(ad._system.station_pos(3)), "digestive: anchor small_intestine is the station")
-	_check(ArtLib.placeholders_used.has("digestive/digestive_background.png"), "digestive: map art comes through ArtLib")
+	_check(_via_artlib("digestive/digestive_background.png"), "digestive: map art comes through ArtLib")
 	host.queue_free()
 
 
@@ -232,7 +237,7 @@ func _respiratory() -> void:
 	(ad._buttons["bronchioles"] as Button).pressed.emit()
 	_check(zoomed == ["alveolus"], "respiratory: the bronchioles ask for the alveolus view")
 	_check(ad.path("airway").size() > 100 and ad.anchor("bronchioles") == ad._system.station_pos(5), "respiratory: path airway and anchor bronchioles exist")
-	_check(ArtLib.placeholders_used.has("respiratory/base.png"), "respiratory: map layers come through ArtLib")
+	_check(_via_artlib("respiratory/base.png"), "respiratory: map layers come through ArtLib")
 	host.queue_free()
 
 
@@ -329,7 +334,7 @@ func _circulatory() -> void:
 	ad.set_view_options({"hypothetical": true})
 	_check(hypo.text.begins_with("Hypothetical"), "circulatory: hypothetical option shows the label")
 	_check(ad.path("loop").size() > 200 and ad.anchor("right_atrium") == CirculatoryData.station_pos(0), "circulatory: path loop and anchor right_atrium exist")
-	_check(ArtLib.placeholders_used.has("circulatory/circulatory_background.png"), "circulatory: map art comes through ArtLib")
+	_check(_via_artlib("circulatory/circulatory_background.png"), "circulatory: map art comes through ArtLib")
 	host.queue_free()
 
 

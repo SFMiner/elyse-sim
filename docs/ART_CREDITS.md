@@ -3,8 +3,10 @@
 | Item | Author / source | Status |
 |---|---|---|
 | Code in this repo | Sean Miner, MIT (`LICENSE`) | A code licence does not automatically cover the art; Sean decides the art licence. |
-| Organ and body-system art in `assets/placeholder/organs/` (digestive, respiratory, circulatory, carrots) | Sean Miner, drawn in VectorCraft, traced largely from the New Visions Biology curriculum | **Placeholder, to be replaced by Sean's own drawing.** New Visions material is CC BY-NC-SA 4.0 per newvisions.org; the source of each individual image was not verified. |
-| Art in the three Journey sims (digestive, respiratory, circulatory) that Elyse imports | Sean Miner (author) | Licence **to be chosen by Sean**; not chosen or assumed here. |
+| Organ and body-system art in `assets/organs/` (digestive, respiratory and circulatory backgrounds and layers) | Drawn new in VectorCraft on 2026-12-05 for Sean, who released it as public domain (CC0 1.0). Original shapes in the old flat style and old colour palette; not traced. Sources in `assets/organs/source/` (not shipped). | **Final art; ships.** Replaces the traced placeholders below. |
+| Carrot sprites, `assets/organs/digestive/carrots/` | Sean Miner, original | Public domain (CC0 1.0). Moved out of the placeholder folder 2026-12-05. |
+| Old traced organ art in `assets/placeholder/organs/` (the digestive, respiratory and circulatory images and their SVGs) | Traced largely from the New Visions Biology curriculum (CC BY-NC-SA 4.0 per newvisions.org; the source of each image was not verified) | **No longer used by the game.** Still tracked in the public repo until Sean decides whether to delete it. Not covered by the CC0 dedication. |
+| Art in the three Journey sims (digestive, respiratory, circulatory) that Elyse imports | Sean Miner (author) | **Public domain (CC0 1.0)**, chosen by Sean 2026-12-05. See `LICENSE-ART.md`. |
 | Cell art reused from cell-designer | Sean Miner, original | Reuse with credit. |
 | Elyse illustration, molecule set (when added) | Drawn for this project with VectorCraft, directed by Sean | New work; no tracing. |
 | Font | The game draws all text with Godot's built-in default font, which is inside the engine (`index.wasm`; the strings "Open Sans" appear in it). Its licence is in Godot's own third-party notices; not checked here. | Shipped with the engine, no font file in the game pack. |

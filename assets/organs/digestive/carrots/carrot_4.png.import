@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://ybc4yqj0774u"
-path="res://.godot/imported/carrot_3.png-dd0ba55e1c521205663ce97c7a2ab552.ctex"
+uid="uid://bepivi7uggofx"
+path="res://.godot/imported/carrot_4.png-9fc92182982a1426091bdeca8a702f4c.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/placeholder/organs/digestive/carrots/carrot_3.png"
-dest_files=["res://.godot/imported/carrot_3.png-dd0ba55e1c521205663ce97c7a2ab552.ctex"]
+source_file="res://assets/organs/digestive/carrots/carrot_4.png"
+dest_files=["res://.godot/imported/carrot_4.png-9fc92182982a1426091bdeca8a702f4c.ctex"]
 
 [params]
 
