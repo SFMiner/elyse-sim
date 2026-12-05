@@ -55,7 +55,7 @@ func _init() -> void:
 	_stage.textures = _textures
 	_stage.rules = rules
 	box.add_child(_stage)
-	var mol_row: HBoxContainer = HBoxContainer.new()
+	var mol_row: HFlowContainer = HFlowContainer.new()
 	for id: String in rules.ladder():
 		var m: Dictionary = rules.molecule(id)
 		var b2: Button = Button.new()
@@ -70,6 +70,7 @@ func _init() -> void:
 	box.add_child(mol_row)
 	_ladder_label = Label.new()
 	_ladder_label.text = "Smallest to largest: " + ", ".join(PackedStringArray(_names(rules.ladder())))
+	_ladder_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	box.add_child(_ladder_label)
 	_result = Label.new()
 	_result.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -209,7 +210,8 @@ class _Stage extends Control:
 		return Rect2(Vector2.ZERO, size).encloses(box) and not box.intersects(lower)
 
 	const LABEL_MARGIN: float = 8.0
-	const LABEL_MIN_FONT: int = 11
+	## 13 base px is 11 screen px at the smallest UI scale (0.85), the least that stays readable.
+	const LABEL_MIN_FONT: int = 13
 
 	## Room for each side name: [left width, right width], measured from the stage edge to LABEL_MARGIN short of the wall.
 	func label_room() -> Array[float]:
@@ -243,8 +245,9 @@ class _Stage extends Control:
 		var room: Array[float] = label_room()
 		return [label_layout(String(sides[0]), room[0]), label_layout(String(sides[1]), room[1])]
 
-	## The two side names, where they are drawn: [left rect, right rect]. The left one is right-aligned to LABEL_MARGIN short of
-	## the wall, the right one starts LABEL_MARGIN after it. Each rect holds every line (18 px a line).
+	## The two side names, where they are drawn: [left rect, right rect]. The left one is left-aligned at the stage's left edge and
+	## the right one right-aligned at its right edge, so each sits at the far end of its own side and cannot meet the wall.
+	## Each rect holds every line (18 px a line).
 	func label_rects() -> Array[Rect2]:
 		var wall_x: float = _wall_x()
 		var y: float = 34.0 if hypothetical else 16.0
@@ -253,7 +256,7 @@ class _Stage extends Control:
 		var rh: float = 18.0 * float((lay[1]["lines"] as Array).size())
 		var lw: float = float(lay[0]["width"])
 		var rw: float = float(lay[1]["width"])
-		return [Rect2(wall_x - LABEL_MARGIN - lw, y - 14.0, lw, lh), Rect2(wall_x + 28.0 + LABEL_MARGIN, y - 14.0, rw, rh)]
+		return [Rect2(6.0, y - 14.0, lw, lh), Rect2(size.x - 6.0 - rw, y - 14.0, rw, rh)]
 
 	## True when both side names are inside the stage, at least LABEL_MARGIN clear of the wall block on their own side, and do not touch each other.
 	func labels_clear() -> bool:
@@ -293,7 +296,7 @@ class _Stage extends Control:
 			for li: int in lines.size():
 				var line: String = String(lines[li])
 				var lwid: float = font.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, int(lay[k]["size"])).x
-				var lxp: float = lr[k].position.x if k == 1 else lr[k].end.x - lwid
+				var lxp: float = lr[k].position.x if k == 0 else lr[k].end.x - lwid
 				draw_string(font, Vector2(lxp, lr[k].position.y + 14.0 + 18.0 * float(li)), line, HORIZONTAL_ALIGNMENT_LEFT, -1, int(lay[k]["size"]), ink)
 		var cap: String = caption_text()
 		var cap_w: float = font.get_string_size(cap, HORIZONTAL_ALIGNMENT_LEFT, -1, TissueGateView.LABEL_FONT).x

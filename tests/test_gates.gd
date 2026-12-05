@@ -110,11 +110,19 @@ func _init() -> void:
 	var bad_arrow: Array[String] = []
 	var bad_labels: Array[String] = []
 	for gid2: String in ["villus", "alveolus", "membrane"]:
-		for stage_w: float in [440.0, 760.0, 1180.0]:
+		for win_w: float in [440.0, 760.0, 1180.0]:
+			# the stage is as wide as the window is in base px, and drawn at the real UI scale (FrameFit), never smaller
+			var ui_scale: float = FrameFit.view_scale(Vector2(win_w, 500.0), 1.0)
 			gv.set_gate(gid2)
-			stage.size = Vector2(stage_w, 140.0)
-			if not stage.call("labels_clear"):
-				bad_labels.append("%s@%d" % [gid2, int(stage_w)])
+			stage.size = Vector2(floorf(win_w / ui_scale), 140.0)
+			var rects: Array[Rect2] = stage.call("label_rects")
+			var wall_x: float = stage.size.x * 0.5 - 14.0
+			var lay: Array = stage.call("_label_layouts")
+			var gap_screen: float = minf(wall_x - rects[0].end.x, rects[1].position.x - (wall_x + 28.0)) * ui_scale
+			var need_gap: float = 6.0 if win_w <= 440.0 else 8.0
+			var smallest: float = minf(float(lay[0]["size"]), float(lay[1]["size"])) * ui_scale
+			if not stage.call("labels_clear") or gap_screen < need_gap or smallest < 11.0:
+				bad_labels.append("%s@%d (gap %.1f screen px, text %.1f screen px)" % [gid2, int(win_w), gap_screen, smallest])
 		for mid: String in rules.ladder():
 			gv.try_molecule(mid)
 			var arr: Dictionary = stage.call("arrow")

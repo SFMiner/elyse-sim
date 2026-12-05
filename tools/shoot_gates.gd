@@ -34,8 +34,10 @@ func _init() -> void:
 	await process_frame
 	for w: int in [1180, 440]:
 		root.size = Vector2i(w, 330)
+		# the real game gets this from FrameFit; here there is no Main, so apply it by hand
+		root.content_scale_size = Vector2i(FrameFit.view_size(Vector2(w, 330), 1.0))
 		var gv: TissueGateView = TissueGateView.new()
-		gv.size = Vector2(w, 330)
+		gv.size = Vector2(root.content_scale_size)
 		root.add_child(gv)
 		await _wait(0.3)
 		for shot: Array in [["alveolus", "oxygen"], ["alveolus", "carbon_dioxide"], ["membrane", "water"], ["membrane", "oxygen"], ["villus", "glucose"], ["villus", "starch"]]:
