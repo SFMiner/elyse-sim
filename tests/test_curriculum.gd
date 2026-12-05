@@ -8,8 +8,11 @@ extends SceneTree
 ## 4. The diagnosis safeguard in all 15 lessons, the sandbox included: the whole truth table of lesson x teacher code x
 ##    student progress x projection, the commit attempts, and a scan of every label and button for Elyse's results.
 
-const EXPECTED_CHECKS: int = 538
+const EXPECTED_CHECKS: int = 568
 const FIXTURE_CODE: String = "CurriculumFixture42"
+## Dr. Walker's 3.4 message: the text with the gate open, and the wording while it is shut (no condition, no number).
+const WALKER_34_OPEN: String = "Thank you for finishing the diagnosis. Elyse has started treatment. Your next assignment is to find out how world-class athletes release energy."
+const WALKER_34_SHUT: String = "Your next assignment is to find out how world-class athletes release energy. When your teacher releases Elyse's results, you can finish her diagnosis too."
 const IDS: Array[String] = ["1_2", "1_3", "2_1", "2_2", "2_3", "2_4", "2_5", "2_6", "2_7", "3_1", "3_2", "3_3", "3_4", "3_5", "sandbox"]
 ## What each lesson adds, from GDD section 8 (1.1 adds nothing and is not a row: it is the pre-assessment).
 const ADDS: Dictionary = {
@@ -322,6 +325,11 @@ func _safeguard() -> void:
 			if String((m as Dictionary)["id"]) == "walker_2_7":
 				walker_27 = String((m as Dictionary)["text"])
 		_check(walker_27 == "" or (walker_27.begins_with("Your teacher will release") and not _has_secret_words(walker_27)), "lesson %s, gate shut: Dr. Walker's 2.7 message is the locked wording" % id)
+		var walker_34: String = ""
+		for m: Variant in msgs:
+			if String((m as Dictionary)["id"]) == "walker_3_4":
+				walker_34 = String((m as Dictionary)["text"])
+		_check(walker_34 == "" or (walker_34 == WALKER_34_SHUT and not _has_secret_words(walker_34)), "lesson %s, gate shut: Dr. Walker's 3.4 message is the locked wording" % id)
 		_check(not _has_secret_words(JSON.stringify(gs.patient.identity())) and not _has_secret_words(JSON.stringify(gs.patient.evidence_items())), "lesson %s: the public patient data names no result" % id)
 	# open: the right code and projection on; only 2.7 onward commits, only the supported condition
 	for id: String in IDS:
@@ -336,6 +344,11 @@ func _safeguard() -> void:
 		var right_ok: bool = bool(gs.commit_diagnosis("diabetes"))
 		var should_open: bool = IDS.find(id) >= first
 		_check(not wrong_ok and right_ok == should_open, "lesson %s, code right and projection on: only the supported condition commits, and only from 2.7 (%s)" % [id, "commits" if should_open else "refused"])
+		var open_34: String = ""
+		for m: Variant in gs.messages.unlocked(gs.lesson, gs.gate()):
+			if String((m as Dictionary)["id"]) == "walker_3_4":
+				open_34 = String((m as Dictionary)["text"])
+		_check(open_34 == "" or (should_open and open_34 == WALKER_34_OPEN), "lesson %s, gate open: Dr. Walker's 3.4 message is the current text (no diagnosis needs to be committed first)" % id)
 		gs.lesson.projection = false
 		gs.lesson.release_code = ""
 	# what a student can read: every label and button in the live shell, in every lesson, gate shut, for Elyse's results
@@ -443,5 +456,4 @@ func _leaks(text: String, numbers: Array[String]) -> bool:
 # === findings ===
 
 func _findings() -> void:
-	_notes.append("Dr. Walker's 3.4 message has no locked wording: with the gate shut (no teacher code) it still says 'Thank you for finishing the diagnosis. Elyse has started treatment.' It names no condition and no number.")
 	_notes.append("GDD rows not built as written: 1.2 'observe healthy systems; follow-a-molecule' (GDD 5a puts observation in the Amplify sim; the click-a-token trail in GDD 4 has no code); 1.3 'healthy cell check' and 'membrane what-fits gate' (both arrive at 2.1 with the gates and cells; GDD 4a says 2.1); 2.1 'optional slow-circulation contrast' (the profile exists in conditions.json but no 2.1 control reaches it; GDD 13 leaves it open)")

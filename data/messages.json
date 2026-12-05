@@ -6,6 +6,7 @@
 		 "text": "Elyse's test results are ready. Four ideas are still open: diabetes, anemia, pancreas injury and asthma. Read the Lab Report and decide which one the evidence supports.",
 		 "locked_text": "Your teacher will release Elyse's results to your team. Until then, keep working with the evidence you have so far."},
 		{"id": "walker_3_4", "unlocks_with": "doctor_message_3_4", "to": "Medical Students", "from": "Dr. Walker",
-		 "text": "Thank you for finishing the diagnosis. Elyse has started treatment. Your next assignment is to find out how world-class athletes release energy."}
+		 "text": "Thank you for finishing the diagnosis. Elyse has started treatment. Your next assignment is to find out how world-class athletes release energy.",
+		 "locked_text": "Your next assignment is to find out how world-class athletes release energy. When your teacher releases Elyse's results, you can finish her diagnosis too."}
 	]
 }
