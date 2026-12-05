@@ -89,7 +89,7 @@ A (no unlocked pass in 5.5), B (two-part linter, colour words), C (`.gdignore`, 
 
 ## 12. Step 5.5 numbers (tests/web/perf.js, run with `bash tests/web/run_perf.sh`; measures only, no pass or fail)
 Web Release export, Chrome with software GL (swiftshader) on the desktop, local server with no compression, two runs (they agree within noise). Chrome's CPU slowdown stands in for a slow laptop; it is not a Chromebook.
-- **Size:** 23.58 MB raw, 6.33 MB gzip (level 6). The WebAssembly engine is 23.99 MB raw / 6.17 MB gzip; the game pack `index.pck` is 0.44 MB; `index.js` 0.24 MB. The game's own data and art are about 7% of the download; the engine is the rest.
+- **Size:** 23.58 MB raw, 6.33 MB gzip (level 6). The WebAssembly engine is 23.99 MB raw / 6.17 MB gzip; the game pack `index.pck` is 0.44 MB; `index.js` 0.24 MB. The game pack is about 2% of the raw download and 6% of the gzip one; the engine is the rest.
 - **Cold boot to the boot line:** 0.81 s median at 1x (first run of a pair 1.0 to 1.1 s), 4.4 to 4.5 s at 4x slowdown.
 - **Frames over 5 s, 1x:** default lesson 54 to 59 fps; Body tab 50 to 54; mitochondrion atom view 46 to 47; Rest / Jog at Jog 55 to 56 (also after 12 s).
 - **Frames over 5 s, 4x slowdown:** default 43 to 48 fps; Body tab 34 to 37; mitochondrion atom view 27 to 30 (4 to 6 frames of 138 to 149 over 50 ms, none over 50 ms in the other views); Rest / Jog 34 to 40.
