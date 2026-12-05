@@ -17,6 +17,8 @@ var _pop_tween: Tween
 
 
 func pop() -> void:
+	if Motion.reduced():
+		return
 	if _pop_tween and _pop_tween.is_valid():
 		_pop_tween.kill()
 	_pop_tween = create_tween()

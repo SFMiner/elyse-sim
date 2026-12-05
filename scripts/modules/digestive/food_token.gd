@@ -24,6 +24,7 @@ var _sprite: Sprite2D = null
 var _label: Label = null
 var _tween: Tween = null
 var _particles: Array[Dictionary] = []
+var _label_wanted: bool = false
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
 
@@ -69,6 +70,7 @@ func _ready() -> void:
 func reset_token() -> void:
 	_kill_tween()
 	_particles.clear()
+	set_process(false)
 	_set_shape(1)
 	scale = Vector2.ONE
 	rotation = 0.0
@@ -88,6 +90,19 @@ func on_arrive(index: int) -> float:
 	var tween: Tween = _restart_tween()
 	_settle_sprite()
 	_label.visible = false
+	_label_wanted = false
+	var wait: float = _arrival_animation(index, tween)
+	if Motion.reduced():
+		# End state without the movement: run every step now, then keep the label up (it would otherwise fade out unread).
+		tween.custom_step(60.0)
+		_particles.clear()
+		_settle_sprite()
+		if _label_wanted:
+			_show_label()
+	return wait
+
+
+func _arrival_animation(index: int, tween: Tween) -> float:
 	match index:
 		DigestiveSystem.MOUTH:
 			return _anim_mouth(tween)
@@ -114,6 +129,8 @@ func _process(delta: float) -> void:
 			p["age"] = age
 			alive.append(p)
 	_particles = alive
+	if alive.is_empty():
+		set_process(false)   # nothing left to age: stop processing, so a still token costs nothing and moves nothing
 	queue_redraw()
 
 
@@ -216,6 +233,7 @@ func _set_shape(shape_index: int) -> void:
 
 
 func _show_label() -> void:
+	_label_wanted = true
 	_label.position = LABEL_POS
 	_label.modulate = Color.WHITE
 	_label.visible = true
@@ -237,4 +255,5 @@ func _spawn_burst(count: int, palette: Array[Color], min_dist: float, max_dist: 
 			"age": 0.0,
 			"life": life,
 		})
+	set_process(true)
 	queue_redraw()

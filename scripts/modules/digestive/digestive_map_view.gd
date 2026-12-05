@@ -28,8 +28,8 @@ func set_highlight(index: int) -> void:
 		_highlight = -1
 	else:
 		_highlight = index
-	_pulse = 0.0
-	set_process(_highlight >= 0)
+	_pulse = PULSE_SECONDS if Motion.reduced() else 0.0   # reduced motion: the ring is drawn still from the start
+	set_process(_highlight >= 0 and not Motion.reduced())
 	queue_redraw()
 
 

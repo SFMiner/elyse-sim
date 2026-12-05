@@ -66,3 +66,10 @@ A (no unlocked pass in 5.5), B (two-part linter, colour words), C (`.gdignore`, 
 - **`tests/web/a11y_check.js`:** axe-core WCAG A/AA on the page shell (loading and running): 0 violations; the accessibility tree; the live regions work. Added to `run_web_smoke.sh`, whose `NODE_PATH` default pointed at a folder that does not exist (fixed; Playwright had been found elsewhere).
 - **Screen-reader report:** `docs/A11Y_REPORT.md`. Measured: the tree holds the heading, the canvas name and two empty live regions; 0 controls inside the game; the game never calls `SkHost.announce`. The announcer porting estimate is in section 3 there. Stopped at the report, as agreed: Sean decides.
 - **Not done in 5.3:** no real screen reader was used.
+
+## 9. Step 5.4 as built so far (motion, reduced motion, focus ring, editor picker)
+- **Audit (tests/test_motion.gd):** every lesson (15), every visible tab, every enabled button pressed in turn (231 presses over 72 tabs), then 8 simulated seconds with no input. Nothing may still be moving: no node processing every frame, no running Tween, Timer or animation. Result: only `FoodToken` was processing while idle; it now processes only while its particles live. Chapter 3 has no looping gauge, heartbeat or CO2 trail, so no Pause button is needed. The detector is itself tested.
+- **Reduced motion (`Motion.reduced()`, reads the browser setting; no in-game setting):** map-view pulse draws as a still ring and the item stays marked; blood-cell pop skipped; food-token steps all run at once and the nutrient label stays up; pacing unchanged. Open item for Sean: an in-game setting (needs SkA11y).
+- **Focus ring:** 3 px #FFD94A (`FocusTheme`, set on the window), at least 3:1 against the control and the panel behind it (tested).
+- **Editor picker (`tools/dev_picker.gd`):** editor runs only (F5), not in exports; choose lesson, projection, extension, hint tier; F1 brings it back. Skipped when ELYSE_LESSON or ELYSE_QUERY is set, and when headless.
+- Still to do in 5.4: colour-blind and contrast check on the Chapter 3 art and limiting grid; molecule colours used only for molecules.

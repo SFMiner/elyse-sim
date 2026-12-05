@@ -5,7 +5,7 @@ extends SceneTree
 ## "Leave game" button leaves the game. The focus ring is checked against the theme the game really runs with.
 ## Lessons 2.7 and 3.5 are also run with the Lab Report open (a fixture release hash and injected progress, never a code).
 
-const EXPECTED_CHECKS: int = 27
+const EXPECTED_CHECKS: int = 28
 const LESSONS: Array[String] = ["1_2", "1_3", "2_1", "2_2", "2_3", "2_4", "2_5", "2_6", "2_7", "3_1", "3_2", "3_3", "3_4", "3_5", "sandbox"]
 const FIXTURE_CODE: String = "GateFixtureCode7890"
 
@@ -173,22 +173,25 @@ func _name_of(c: Control) -> String:
 ## at least 3:1 against the control's own background (WCAG 1.4.11).
 func _ring_checks(tabs: TabContainer) -> void:
 	var worst: float = 99.0
+	var worst_panel: float = 99.0
 	var empty: Array[String] = []
 	for cls: String in ["Button", "CheckBox", "CheckButton"]:
 		var probe: Control = ClassDB.instantiate(cls) as Control
 		root.add_child(probe)
 		var focus: StyleBox = probe.get_theme_stylebox("focus")
 		var normal: StyleBox = probe.get_theme_stylebox("normal")
-		if focus == null or focus is StyleBoxEmpty or not (focus is StyleBoxFlat) or (focus as StyleBoxFlat).border_width_left < 2:
+		if focus == null or focus is StyleBoxEmpty or not (focus is StyleBoxFlat) or (focus as StyleBoxFlat).border_width_left < 3:
 			empty.append(cls)
 		elif normal is StyleBoxFlat:
 			var bg: Color = (normal as StyleBoxFlat).bg_color
 			var under: Color = RenderingServer.get_default_clear_color()
 			var shown: Color = Color(under.r * (1.0 - bg.a) + bg.r * bg.a, under.g * (1.0 - bg.a) + bg.g * bg.a, under.b * (1.0 - bg.a) + bg.b * bg.a)
 			worst = minf(worst, _contrast((focus as StyleBoxFlat).border_color, shown))
+			worst_panel = minf(worst_panel, _contrast((focus as StyleBoxFlat).border_color, under))
 		probe.queue_free()
-	_check(empty.is_empty(), "focus ring: Button, CheckBox and CheckButton each have a focus outline at least 2 px wide %s" % str(empty))
+	_check(empty.is_empty(), "focus ring: Button, CheckBox and CheckButton each have a focus outline at least 3 px wide %s" % str(empty))
 	_check(worst >= 3.0, "focus ring: the outline is at least 3:1 against the control's own background (worst %.1f:1)" % worst)
+	_check(worst_panel >= 3.0, "focus ring: the outline is at least 3:1 against the panel behind the control (worst %.1f:1)" % worst_panel)
 	var tab_focus: StyleBox = tabs.get_theme_stylebox("tab_focus")
 	_check(tab_focus != null and not (tab_focus is StyleBoxEmpty), "focus ring: the tab bar draws a focus style")
 
