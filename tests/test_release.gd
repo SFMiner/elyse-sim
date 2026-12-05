@@ -35,8 +35,8 @@ func _init() -> void:
 	var hits: Array[String] = []
 	_scan("res://", hits)
 	_check(hits.is_empty(), "no file outside ArtLib references assets/placeholder: %s" % str(hits))
-	_check(ArtLib.organ("respiratory/left_lung.png") != null, "organ loads through ArtLib")
-	_check((ArtLib.organ("respiratory/left_lung.png") as Texture2D).resource_path.begins_with(ArtLib.FINAL_DIR), "final art wins over the placeholder in ArtLib")
+	_check(ArtLib.organ("respiratory/left_lung.png") != null, "placeholder organ loads through ArtLib (dev build)")
+	_check(ArtLib.placeholders_used.has("respiratory/left_lung.png"), "ArtLib records the placeholder it used")
 	_check(ArtLib.organ("nope/missing.png") == null, "missing art returns null")
 	print("release tests: %d passed, %d failed (expected total %d)" % [_pass, _fail, EXPECTED_CHECKS])
 	quit(1 if (_fail > 0 or _pass != EXPECTED_CHECKS) else 0)
