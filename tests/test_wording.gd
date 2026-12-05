@@ -7,7 +7,7 @@ extends SceneTree
 ## of every control, and assert that no condition name appears before Lesson 2.2, and that from 2.2 on a condition name
 ## never sits in a sentence about Elyse unless the sentence says it is a what-if. Every allow-list entry has its reason.
 
-const EXPECTED_CHECKS: int = 14
+const EXPECTED_CHECKS: int = 15
 const LESSONS: Array[String] = ["1_2", "1_3", "2_1", "2_2", "2_3", "2_4", "2_5", "2_6", "2_7", "3_1", "3_2", "3_3", "3_4", "3_5", "sandbox"]
 const SCAN_DIRS: Array[String] = ["res://scripts", "res://data"]
 const CONDITIONS: Array[String] = ["diabetes", "anemia", "pancreas", "asthma", "slow circulation"]
@@ -19,6 +19,9 @@ const COLOUR_WORDS: Array[String] = ["blue", "purple", "bluish", "violet"]
 const SKIP_FILES: Dictionary = {
 	"release.json": "holds only the release hash, never shown",
 }
+
+## Exact sentences that name Elyse and a condition and are allowed, each with its reason (filled in below).
+const ALLOWED_SENTENCES: Dictionary = {}
 
 var _pass: int = 0
 var _fail: int = 0
@@ -184,6 +187,7 @@ func _runtime_scan() -> void:
 	var elyse_hits: Array[String] = []
 	var seen: int = 0
 	var named: int = 0
+	var passed_by_list: Dictionary = {}
 	var lessons: LessonProfile = LessonProfile.load_from()
 	for lid: String in LESSONS:
 		gs.set_lesson(lid)
@@ -201,18 +205,24 @@ func _runtime_scan() -> void:
 			_visible_text(tabs.get_child(i), texts)
 		seen += texts.size()
 		for t: String in texts:
-			var low: String = t.to_lower()
-			var names: bool = false
-			for c: String in CONDITIONS:
-				if low.contains(c):
-					names = true
-			if not names:
-				continue
-			named += 1
-			if not lessons.has_feature("claims_conditions"):
-				early_hits.append("%s: \"%s\"" % [lid, t.left(90)])
-			elif low.contains("elyse") and not _what_if_ok(low):
-				elyse_hits.append("%s: \"%s\"" % [lid, t.left(110)])
+			for sentence: String in _sentences(t):
+				var low: String = sentence.to_lower()
+				var names: bool = false
+				for c: String in CONDITIONS:
+					if low.contains(c):
+						names = true
+				if not names:
+					continue
+				named += 1
+				if not lessons.has_feature("claims_conditions"):
+					early_hits.append("%s: \"%s\"" % [lid, sentence.left(90)])
+				elif low.contains("elyse") and not _labelled_what_if(low):
+					if ALLOWED_SENTENCES.has(sentence):
+						passed_by_list[sentence] = int(passed_by_list.get(sentence, 0)) + 1
+					else:
+						elyse_hits.append("%s: \"%s\"" % [lid, sentence.left(110)])
+	for sentence: String in passed_by_list:
+		print("ALLOWED (", passed_by_list[sentence], "x): ", sentence, "  [", ALLOWED_SENTENCES[sentence], "]")
 	for h: String in early_hits:
 		print("HIT early condition name: ", h)
 	for h: String in elyse_hits:
@@ -223,17 +233,40 @@ func _runtime_scan() -> void:
 	_check(elyse_hits.is_empty(), "runtime: from Lesson 2.2 a sentence about Elyse never names a condition unless it says what-if")
 	_check(not gs.patient.has_committed() if gs.patient.has_method("has_committed") else true, "runtime: the case stayed uncommitted throughout")
 	# the checker itself: a planted sentence is caught, a labelled what-if is not
-	_check(not _what_if_ok("elyse has diabetes.") and _what_if_ok("hypothetical: diabetes (a what-if body, not elyse)."), "runtime checker: a planted diagnosis sentence is caught, a what-if label is allowed")
+	_check(not _labelled_what_if("elyse has diabetes.") and _labelled_what_if("hypothetical: diabetes (a what-if body, not elyse)."), "runtime checker: a planted diagnosis sentence is caught, a what-if label is allowed")
+	var split: Array[String] = _sentences("Elyse's results match diabetes. Could it be something else?
+Second line.")
+	_check(split.size() == 3 and split[0] == "Elyse's results match diabetes." and not ALLOWED_SENTENCES.has(split[0]), "runtime checker: a hedge in one sentence does not clear its neighbour (%s)" % str(split))
 	main.queue_free()
 
 
-## Allow-list: a sentence that names Elyse and a condition is fine only when it says it is a what-if or only claims
-## (reason: the Evidence Board's own claims text and Dr. Walker's messages restate what others suspect, which is the lesson).
-func _what_if_ok(low: String) -> bool:
-	for marker: String in ["hypothetical", "what-if", "not elyse", "claim", "possible", "might", "could", "suspect", "may "]:
+## A sentence is labelled when it says in so many words that it is a what-if. Nothing else clears it.
+func _labelled_what_if(low: String) -> bool:
+	for marker: String in ["hypothetical", "what-if", "not elyse"]:
 		if low.contains(marker):
 			return true
 	return false
+
+
+## Splits on sentence ends so that one hedge never clears its neighbours.
+func _sentences(text: String) -> Array[String]:
+	var out: Array[String] = []
+	var buf: String = ""
+	for i: int in text.length():
+		var ch: String = text[i]
+		if ch == "
+":
+			if buf.strip_edges() != "":
+				out.append(buf.strip_edges())
+			buf = ""
+			continue
+		buf += ch
+		if (ch == "." or ch == "?" or ch == "!") and (i + 1 >= text.length() or text[i + 1] == " "):
+			out.append(buf.strip_edges())
+			buf = ""
+	if buf.strip_edges() != "":
+		out.append(buf.strip_edges())
+	return out
 
 
 func _visible_text(node: Node, out: Array[String]) -> void:

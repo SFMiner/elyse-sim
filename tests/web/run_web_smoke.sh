@@ -15,3 +15,4 @@ SRV=$!
 trap 'kill $SRV 2>/dev/null' EXIT
 sleep 1
 node tests/web/web_smoke.js shots
+node tests/web/touch_check.js shots

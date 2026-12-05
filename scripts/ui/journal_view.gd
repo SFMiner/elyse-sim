@@ -32,12 +32,14 @@ func rebuild() -> void:
 	_add_strip("Food journal: protein servings a day", protein, bands["protein_servings"])
 	var n: Label = Label.new()
 	n.text = "%d days of data in each journal. Average sleep: %.1f hours." % [j.days(), j.mean_sleep()]
+	n.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	add_child(n)
 
 
 func _add_strip(title: String, values: Array[float], band: Dictionary) -> void:
 	var t: Label = Label.new()
 	t.text = "%s. %s" % [title, String(band["note"])]
+	t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	add_child(t)
 	var strip: HFlowContainer = HFlowContainer.new()
 	strip.add_theme_constant_override("h_separation", 2)

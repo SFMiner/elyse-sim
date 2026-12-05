@@ -53,7 +53,14 @@ func _ready() -> void:
 	tabs.set_tab_title(limiting.get_index(), "Limiting factor")
 	_limiting = limiting
 	_update_activity_tab()
-	add_child(tabs)
+	# In a small frame a tab can be wider or taller than the view: the whole tab area then scrolls (the exit button stays put).
+	tabs.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var scroller: ScrollContainer = ScrollContainer.new()
+	scroller.name = "TabScroller"
+	scroller.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroller.follow_focus = true
+	scroller.add_child(tabs)
+	add_child(scroller)
 	_tabs = tabs
 	_body = body
 	GameState.view_requested.connect(_on_view_requested)

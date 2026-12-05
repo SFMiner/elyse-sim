@@ -37,6 +37,7 @@ Godot 4.7.2 web sim for the Amplify Metabolism unit. Design: `Elyse_GDD_v0.2.md`
 - [x] 4.5 Athlete profile, case-closed line, limiting-factor puzzle (3.4 to 3.5; `tests/test_limiting.gd`)
 - [x] Phase 4: Chapter 3 (Rest/Jog, mitochondrion, protein repair, athlete profile)
 - [x] 5.1 Wording linter: static banned-word scan and a runtime scan of every tab in every lesson (`tests/test_wording.gd`)
+- [x] 5.2 Small frames: FrameFit (0.85 CSS px floor), tab scroller, wrapped Journal and 3.5 labels, touch test (`tests/test_frame.gd`, `tests/web/touch_check.js`)
 
 ## Tests
 - `pwsh tests/run_tests.ps1` runs every `tests/test_*.gd` headless.

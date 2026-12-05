@@ -40,7 +40,7 @@ func _ready() -> void:
 	_grid.add_theme_constant_override("v_separation", 2)
 	for pair: Array in [["need", "Energy needed"], ["fuel", "Fuel available"], ["oxygen", "Oxygen available"], ["release", "Energy released"], ["eaten", "Food eaten"], ["broken_down", "Food broken down"], ["in_blood", "Fuel in the blood"]]:
 		var l: Label = _label()
-		l.custom_minimum_size = Vector2(250, 0)
+		l.custom_minimum_size = Vector2(200, 0)
 		_grid.add_child(l)
 		_values[String(pair[0])] = [l, String(pair[1])]
 	add_child(_grid)
