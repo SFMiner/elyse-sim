@@ -39,6 +39,11 @@ Godot 4.7.2 web sim for the Amplify Metabolism unit. Design: `Elyse_GDD_v0.2.md`
 - [x] 5.1 Wording linter: static banned-word scan and a runtime scan of every tab in every lesson (`tests/test_wording.gd`)
 - [x] 5.2 Small frames: FrameFit (0.85 CSS px floor), tab scroller, wrapped Journal and 3.5 labels, touch test (`tests/test_frame.gd`, `tests/web/touch_check.js`)
 - [x] 5.3 Keyboard and page checks: Tab order, names and focus ring for every control (`tests/test_focus.gd`), axe-core on the page, bigger tab arrows, Body swipe, screen-reader report (`docs/A11Y_REPORT.md`; the announcer is Sean's decision)
+- [x] 5.4 Motion audit and reduced motion (follows the browser setting), focus ring, editor picker, gate side names, colour checks: colour-vision simulation, contrast, reserved molecule colours (`tests/test_motion.gd`, `tests/test_colour.gd`)
+- [x] 5.5 Performance numbers: size, boot, frame times (`tests/web/perf.js`, `PLAN_PHASE5.md` section 12)
+- [x] 5.6 Curriculum table as tests (GDD section 8) and the diagnosis safeguard in all 15 lessons (`tests/test_curriculum.gd`)
+- [x] 5.7 Art credits and font check (`docs/ART_CREDITS.md`), README and known limits
+- [x] Phase 5: polish, accessibility and release checks
 
 ## Tests
 - `pwsh tests/run_tests.ps1` runs every `tests/test_*.gd` headless.
@@ -50,3 +55,10 @@ Godot 4.7.2 web sim for the Amplify Metabolism unit. Design: `Elyse_GDD_v0.2.md`
 - The release hash (`data/release.json`) and `data/case_elyse.json` ship readable inside the `.pck`. The gate stops guessing and casual skipping, not a determined reverse-engineer. The code is also visible to anyone with the hidden teachers-form address or a link that carries it.
 - A wrong or missing code gives the same locked message, so a guess learns nothing.
 - Organ art under `assets/placeholder/` (when added) is a placeholder and must not ship to students.
+- Art licence: the author of the art is Sean; the licence is not chosen yet (`docs/ART_CREDITS.md`). The placeholder organ art is traced from New Visions Biology and is in this public repository; it is excluded from the release pack.
+- Screen readers: no real screen reader has been used. The canvas announces little; `docs/A11Y_REPORT.md` has the measured limits and the optional announcer port (Sean's decision).
+- Colour: checked by calculation (colour-vision simulation, contrast, greyscale), not by a person with colour-vision difference.
+- Motion and contrast settings: reduced motion follows the browser's setting; there is no in-game switch. The shell's high-contrast toggle (SimKit) is not wired to this game, so the drawn views keep their own colours.
+- Performance (desktop Chrome, software graphics, Web Release): 23.6 MB raw / 6.3 MB gzip, about 0.8 s to boot, 46 to 59 fps at 1x and 27 to 48 fps at 4x CPU slowdown. No Chromebook has been tested.
+- Gate side names on a wide stage sit at the stage edges, far from the wall; left for the web check.
+- Findings kept open for Sean (`PLAN_PHASE5.md` section 13): the 1.2 "follow-a-molecule", the 1.3 and 2.1 placement of the healthy cell check and the "what fits?" gate, and the optional slow-circulation contrast. Also open: the food token's own nutrient colours, an in-game reduced-motion switch, and low-processor mode.
