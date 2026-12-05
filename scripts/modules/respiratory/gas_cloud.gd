@@ -20,6 +20,8 @@ const COL_RIM: Color = Color(0.1, 0.08, 0.16, 0.9)
 const DOT_COUNT: int = 36
 const DOT_RADIUS: float = 4.0
 const RIM_WIDTH: float = 1.4
+## Carbon dioxide dots have a dark centre this fraction of their radius (oxygen dots are plain discs).
+const CENTRE_FRACTION: float = 0.4
 ## Dots start / finish this far outside the nostril, fading in / out.
 const OUTSIDE: float = 30.0
 ## Seconds a dot takes to sink into (or rise out of) a bronchiole.
@@ -267,3 +269,7 @@ func _draw() -> void:
 		rim.a *= float(dot["alpha"])
 		draw_circle(dot["pos"], float(dot["radius"]) + RIM_WIDTH, rim, true, -1.0, true)
 		draw_circle(dot["pos"], float(dot["radius"]), col, true, -1.0, true)
+		# Carbon dioxide has a dark centre, as its icon has three joined circles: the gases differ by shape, not colour alone
+		# (oxygen and carbon dioxide are the same lightness in greyscale).
+		if not bool(dot["oxygen"]):
+			draw_circle(dot["pos"], float(dot["radius"]) * CENTRE_FRACTION, rim, true, -1.0, true)

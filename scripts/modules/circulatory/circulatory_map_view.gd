@@ -10,12 +10,12 @@ const QUESTION_FONT_SIZE: int = 30
 
 const COL_TEXT: Color = Color(0.11, 0.1, 0.2)
 const COL_DOT: Color = Color(0.12, 0.1, 0.18)
-const COL_HIGHLIGHT: Color = Color(1.0, 0.55, 0.0)
+const COL_HIGHLIGHT: Color = Color("#e8641b")   # the same ring colour as the digestive and respiratory maps (3.35:1 on white)
 const PULSE_SECONDS: float = 3.0
 const COL_QUESTION: Color = Color(0.55, 0.0, 0.62)
 ## Matches the label boxes in the artwork (pink fill, magenta border).
 const COL_BOX_FILL: Color = Color(1.0, 0.804, 0.914)
-const COL_BOX_BORDER: Color = Color(0.835, 0.0, 0.976)
+const COL_BOX_BORDER: Color = Color(0.78, 0.0, 0.9)   # the artwork's magenta, darkened to 3.3:1 on the box fill (the artwork's own was 2.9)
 
 var _all_labels: bool = true
 ## False when the host draws the station names itself (as buttons): no names and no question marks here.
@@ -139,6 +139,8 @@ func _draw_stations() -> void:
 		var wave: float = 0.5 + 0.5 * sin(_pulse * 6.0)
 		var ring_r: float = 19.0 + 5.0 * wave
 		draw_arc(hp, ring_r + 5.0, 0.0, TAU, 48, Color(COL_HIGHLIGHT.r, COL_HIGHLIGHT.g, COL_HIGHLIGHT.b, 0.35 * (1.0 - wave)), 4.0, true)
+		# White edge, as on the other two maps, so the ring has the same 3:1 neighbour whatever the artwork is under it.
+		draw_arc(hp, ring_r, 0.0, TAU, 48, Color.WHITE, 8.0, true)
 		draw_arc(hp, ring_r, 0.0, TAU, 48, COL_HIGHLIGHT, 4.0, true)
 
 
