@@ -6,7 +6,7 @@ extends SceneTree
 ## a spot, and every organ's button gives a ring (focus and press), and a different organ moves the ring.
 ## The anchors are measured on the placeholder art: re-measure them when the final art replaces it.
 
-const EXPECTED_CHECKS: int = 14
+const EXPECTED_CHECKS: int = 16
 const SEPARATE: float = 12.0   # two organs' anchors closer than this (map units) are the same spot
 
 var _pass: int = 0
@@ -30,9 +30,26 @@ func _init() -> void:
 	quit(1 if (_fail > 0 or _pass != EXPECTED_CHECKS) else 0)
 
 
+## Anything visible sitting at the map's origin while nothing has started: a token waiting at (0, 0). On the digestive map the food token must
+## exist (so the check is not vacuous) and be hidden.
+func _idle_origin(adapter: Control, expect_token: bool) -> String:
+	var found: Array[String] = []
+	var tokens: int = 0
+	for n: Node in adapter.find_children("*", "Node2D", true, false):
+		var c: Node2D = n as Node2D
+		if n is FoodToken:
+			tokens += 1
+		if c.is_visible_in_tree() and c.position.length() < 1.0 and (n is FoodToken or n is Sprite2D):
+			found.append(String(n.name))
+	if expect_token and tokens == 0:
+		found.append("no FoodToken found")
+	return ", ".join(found)
+
+
 func _map(tag: String, adapter: Control, view_name: String, sys: RefCounted, art: Rect2) -> void:
 	root.add_child(adapter)
 	await process_frame
+	_check(_idle_origin(adapter, tag == "digestive").is_empty(), "%s map idle: nothing is drawn at the map's top-left corner before a journey starts (%s)" % [tag, _idle_origin(adapter, tag == "digestive")])
 	adapter.size = Vector2(640, 440)
 	await process_frame
 	var anchors: Dictionary = sys.get("organ_anchors")

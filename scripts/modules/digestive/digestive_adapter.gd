@@ -49,6 +49,7 @@ func _init() -> void:
 
 func _ready() -> void:
 	_layout()
+	_apply_token()
 
 
 func _build_paths() -> void:

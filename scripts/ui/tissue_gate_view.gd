@@ -208,22 +208,59 @@ class _Stage extends Control:
 		var lower: Rect2 = Rect2(wall_x, gap_top + gap, 28.0, wall_h - gap_top - gap)
 		return Rect2(Vector2.ZERO, size).encloses(box) and not box.intersects(lower)
 
-	## The two side names, where they are drawn: [left rect, right rect] (the left one ends at the wall, the right starts after it).
-	func label_rects() -> Array[Rect2]:
+	const LABEL_MARGIN: float = 8.0
+	const LABEL_MIN_FONT: int = 11
+
+	## Room for each side name: [left width, right width], measured from the stage edge to LABEL_MARGIN short of the wall.
+	func label_room() -> Array[float]:
+		var wall_x: float = _wall_x()
+		return [wall_x - LABEL_MARGIN - 6.0, size.x - (wall_x + 28.0 + LABEL_MARGIN) - 6.0]
+
+	## How one side name is drawn in the room it has: {lines, size, width}. It keeps the normal size when it fits on one line,
+	## then shrinks toward LABEL_MIN_FONT, and only then wraps at a space onto two lines.
+	func label_layout(text: String, room: float) -> Dictionary:
 		var font: Font = ThemeDB.fallback_font
+		var fs: int = TissueGateView.LABEL_FONT
+		while fs >= LABEL_MIN_FONT:
+			var w: float = font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+			if w <= room:
+				return {"lines": [text], "size": fs, "width": w}
+			fs -= 1
+		fs = LABEL_MIN_FONT
+		var words: PackedStringArray = text.split(" ")
+		var best: Array[String] = [text]
+		var best_w: float = INF
+		for i: int in range(1, words.size()):
+			var l1: String = " ".join(words.slice(0, i))
+			var l2: String = " ".join(words.slice(i))
+			var w2: float = maxf(font.get_string_size(l1, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x, font.get_string_size(l2, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x)
+			if w2 < best_w:
+				best_w = w2
+				best = [l1, l2]
+		return {"lines": best, "size": fs, "width": best_w if best.size() > 1 else font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x}
+
+	func _label_layouts() -> Array[Dictionary]:
+		var room: Array[float] = label_room()
+		return [label_layout(String(sides[0]), room[0]), label_layout(String(sides[1]), room[1])]
+
+	## The two side names, where they are drawn: [left rect, right rect]. The left one is right-aligned to LABEL_MARGIN short of
+	## the wall, the right one starts LABEL_MARGIN after it. Each rect holds every line (18 px a line).
+	func label_rects() -> Array[Rect2]:
 		var wall_x: float = _wall_x()
 		var y: float = 34.0 if hypothetical else 16.0
-		var lw: float = font.get_string_size(String(sides[0]), HORIZONTAL_ALIGNMENT_LEFT, -1, TissueGateView.LABEL_FONT).x
-		var rw: float = font.get_string_size(String(sides[1]), HORIZONTAL_ALIGNMENT_LEFT, -1, TissueGateView.LABEL_FONT).x
-		var lx: float = maxf(6.0, wall_x - 8.0 - lw)
-		var rx: float = wall_x + 28.0 + 8.0
-		return [Rect2(lx, y - 14.0, lw, 18.0), Rect2(rx, y - 14.0, rw, 18.0)]
+		var lay: Array[Dictionary] = _label_layouts()
+		var lh: float = 18.0 * float((lay[0]["lines"] as Array).size())
+		var rh: float = 18.0 * float((lay[1]["lines"] as Array).size())
+		var lw: float = float(lay[0]["width"])
+		var rw: float = float(lay[1]["width"])
+		return [Rect2(wall_x - LABEL_MARGIN - lw, y - 14.0, lw, lh), Rect2(wall_x + 28.0 + LABEL_MARGIN, y - 14.0, rw, rh)]
 
-	## True when both side names are inside the stage, on their own side of the wall, and do not touch each other.
+	## True when both side names are inside the stage, at least LABEL_MARGIN clear of the wall block on their own side, and do not touch each other.
 	func labels_clear() -> bool:
 		var r: Array[Rect2] = label_rects()
 		var wall_x: float = _wall_x()
-		return Rect2(Vector2.ZERO, size).encloses(r[0]) and Rect2(Vector2.ZERO, size).encloses(r[1]) and r[0].end.x <= wall_x and r[1].position.x >= wall_x + 28.0 and not r[0].intersects(r[1])
+		var inside: Rect2 = Rect2(Vector2.ZERO, size)
+		return inside.encloses(r[0]) and inside.encloses(r[1]) and r[0].end.x <= wall_x - LABEL_MARGIN + 0.01 and r[1].position.x >= wall_x + 28.0 + LABEL_MARGIN - 0.01 and not r[0].intersects(r[1])
 
 	## The arrow for the molecule just tried: {from: Vector2, to: Vector2} in stage space, or {} when it has none.
 	func arrow() -> Dictionary:
@@ -250,8 +287,14 @@ class _Stage extends Control:
 		if hypothetical:
 			draw_string(font, Vector2(6.0, 16.0), "Hypothetical: a what-if run, not Elyse.", HORIZONTAL_ALIGNMENT_LEFT, -1, TissueGateView.LABEL_FONT, ink)
 		var lr: Array[Rect2] = label_rects()
-		draw_string(font, Vector2(lr[0].position.x, lr[0].position.y + 14.0), String(sides[0]), HORIZONTAL_ALIGNMENT_LEFT, -1, TissueGateView.LABEL_FONT, ink)
-		draw_string(font, Vector2(lr[1].position.x, lr[1].position.y + 14.0), String(sides[1]), HORIZONTAL_ALIGNMENT_LEFT, -1, TissueGateView.LABEL_FONT, ink)
+		var lay: Array[Dictionary] = _label_layouts()
+		for k: int in 2:
+			var lines: Array = lay[k]["lines"]
+			for li: int in lines.size():
+				var line: String = String(lines[li])
+				var lwid: float = font.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, int(lay[k]["size"])).x
+				var lxp: float = lr[k].position.x if k == 1 else lr[k].end.x - lwid
+				draw_string(font, Vector2(lxp, lr[k].position.y + 14.0 + 18.0 * float(li)), line, HORIZONTAL_ALIGNMENT_LEFT, -1, int(lay[k]["size"]), ink)
 		var cap: String = caption_text()
 		var cap_w: float = font.get_string_size(cap, HORIZONTAL_ALIGNMENT_LEFT, -1, TissueGateView.LABEL_FONT).x
 		draw_string(font, Vector2(wall_x + 14.0 - cap_w * 0.5, h - 5.0), cap, HORIZONTAL_ALIGNMENT_LEFT, -1, TissueGateView.LABEL_FONT, ink)
