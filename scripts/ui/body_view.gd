@@ -84,6 +84,7 @@ func rebuild() -> void:
 	_holder.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_holder.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_holder.clip_contents = true
+	_holder.mouse_filter = Control.MOUSE_FILTER_PASS   # a finger drag on the picture must reach the tab scroller (phone: the Body tab is wider than the view)
 	add_child(_holder)
 	var built: Array[String] = []
 	if modules:
@@ -91,6 +92,7 @@ func rebuild() -> void:
 			var ad: ModuleAdapter = _make(id)
 			ad.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 			ad.visible = false
+			ad.mouse_filter = Control.MOUSE_FILTER_PASS
 			ad.zoom_requested.connect(zoom)
 			_holder.add_child(ad)
 			_adapters[id] = ad

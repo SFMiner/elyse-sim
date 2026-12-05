@@ -53,6 +53,12 @@ func _ready() -> void:
 	tabs.set_tab_title(limiting.get_index(), "Limiting factor")
 	_limiting = limiting
 	_update_activity_tab()
+	get_tree().root.size_changed.connect(_fit_tabs)
+	# The tab-bar scroll arrows are the only way to reach hidden tabs on a phone: 54 base px wide (44 CSS px at the smallest scale).
+	for pair: Array in [["decrement", "tab_arrow_left"], ["decrement_highlight", "tab_arrow_left_hi"], ["increment", "tab_arrow_right"], ["increment_highlight", "tab_arrow_right_hi"]]:
+		var tex: Texture2D = ArtLib.ui(String(pair[1]))
+		if tex != null:
+			tabs.add_theme_icon_override(String(pair[0]), tex)
 	# In a small frame a tab can be wider or taller than the view: the whole tab area then scrolls (the exit button stays put).
 	tabs.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var scroller: ScrollContainer = ScrollContainer.new()
@@ -62,6 +68,7 @@ func _ready() -> void:
 	scroller.add_child(tabs)
 	add_child(scroller)
 	_tabs = tabs
+	_fit_tabs()
 	_body = body
 	GameState.view_requested.connect(_on_view_requested)
 	_exit_button = Button.new()
@@ -70,6 +77,21 @@ func _ready() -> void:
 	add_child(_exit_button)
 	_lesson_label = lesson_label
 	GameState.lesson_changed.connect(_on_lesson_changed)
+
+
+## In a narrow view (a phone, a small iframe) the tabs and their scroll arrows are made 54 base px tall, so a finger can hit them.
+func _fit_tabs() -> void:
+	if _tabs == null:
+		return
+	var narrow: bool = get_viewport().get_visible_rect().size.x < 700.0
+	for style_name: String in ["tab_selected", "tab_unselected", "tab_hovered", "tab_disabled", "tab_focus"]:
+		if not narrow:
+			_tabs.remove_theme_stylebox_override(style_name)
+			continue
+		var box: StyleBox = _tabs.get_theme_stylebox(style_name).duplicate() as StyleBox
+		box.content_margin_top = 16.0
+		box.content_margin_bottom = 16.0
+		_tabs.add_theme_stylebox_override(style_name, box)
 
 
 func _on_view_requested(target: String) -> void:

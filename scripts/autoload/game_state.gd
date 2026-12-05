@@ -29,6 +29,11 @@ func _ready() -> void:
 	var env_id: String = LessonProfile.env_lesson(SkHost.is_web())
 	if env_id != "":
 		lesson.set_lesson(env_id)
+	# Outside the web the page address does not exist, so the teacher settings can come from ELYSE_QUERY instead, for the
+	# editor and for tests, e.g. ELYSE_QUERY="lesson=2_7&mode=projection&release=<code>". Never honoured in a web build.
+	var env_query: String = OS.get_environment("ELYSE_QUERY")
+	if env_query != "" and not SkHost.is_web():
+		SkHost.query_override = env_query
 	lesson.apply_query(SkHost.query_string())
 	board.apply_doctor_messages(lesson)
 

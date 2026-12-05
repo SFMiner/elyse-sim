@@ -7,7 +7,7 @@ const shots = process.argv[2] || 'shots';
 let failures = 0;
 function check(ok, label) { console.log((ok ? 'PASS ' : 'FAIL ') + label); if (!ok) { failures++; } }
 // Targets in CSS px inside the frame, measured from shots/frames/touch-*.png at 360x640 (the view is 440 base px wide).
-const TAB_JOURNAL = [151, 42], TAB_BODY = [293, 42], ARROW_RIGHT = [353, 41], TAB_LIMITING_AFTER_3_ARROWS = [242, 42], ACTIVITY = [44, 259], CHECK_AFTER_ACTIVITY = [165, 259];   // card 1 (a body at Rest) is limited by Activity; once chosen its button widens, so Check moves right
+const TAB_JOURNAL = [151, 51], TAB_BODY_AFTER_1_ARROW = [179, 51], ARROW_RIGHT = [338, 51], TAB_LIMITING_AFTER_5_ARROWS = [194, 51], ACTIVITY = [44, 279], CHECK_AFTER_ACTIVITY = [165, 279];   // card 1 (a body at Rest) is limited by Activity; once chosen its button widens, so Check moves right
 async function boot(browser, query) {
 	const ctx = await browser.newContext({ viewport: { width: 380, height: 720 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
 	const page = await ctx.newPage();
@@ -22,6 +22,18 @@ async function boot(browser, query) {
 	return { ctx, page, logs, errors, frame, box: await frame.boundingBox() };
 }
 async function tap(s, [x, y]) { await s.page.touchscreen.tap(s.box.x + x, s.box.y + y); await s.page.waitForTimeout(500); }
+// A one-finger drag from (x0,y0) to (x1,y1) in CSS px inside the frame, sent as real touch events through the DevTools protocol.
+async function swipe(s, [x0, y0], [x1, y1]) {
+	const cdp = await s.ctx.newCDPSession(s.page);
+	const at = (x, y) => [{ x: s.box.x + x, y: s.box.y + y, id: 1 }];
+	await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: at(x0, y0) });
+	for (let i = 1; i <= 10; i++) {
+		await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: at(x0 + (x1 - x0) * i / 10, y0 + (y1 - y0) * i / 10) });
+		await s.page.waitForTimeout(16);
+	}
+	await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+	await s.page.waitForTimeout(500);
+}
 async function changed(s, action, label) {
 	const before = await s.frame.screenshot();
 	await action();
@@ -39,14 +51,20 @@ async function changed(s, action, label) {
 	await s.ctx.close();
 	s = await boot(browser, 'lesson=2_4');
 	check(s.logs.some(l => l.includes('elyse: boot ok lesson=2_4')), 'touch, Chapter 2 (lesson 2.4): boots');
-	await changed(s, () => tap(s, TAB_BODY), 'touch, Chapter 2: tapping the Body tab changes the view');
+	await changed(s, async () => { await tap(s, ARROW_RIGHT); await tap(s, TAB_BODY_AFTER_1_ARROW); }, 'touch, Chapter 2: the right tab arrow, then tapping the Body tab, changes the view');
 	await s.frame.screenshot({ path: `${shots}/touch-2_4-body.png` });
+	// The strip with the right-hand controls (Digestive, Respiratory, ...), cropped inside the frame so the focus border cannot count.
+	const strip = () => s.page.screenshot({ clip: { x: s.box.x + 20, y: s.box.y + 78, width: s.box.width - 40, height: 40 } });
+	const strip_before = await strip();
+	await swipe(s, [300, 580], [40, 580]);   // starts on empty ground below the picture: a label would take the touch
+	check(Buffer.compare(strip_before, await strip()) !== 0, 'touch, Chapter 2: a sideways swipe scrolls the Body tab so its right-hand controls come into view');
+	await s.frame.screenshot({ path: `${shots}/touch-2_4-body-swiped.png` });
 	check(s.errors.length === 0, 'touch, Chapter 2: no console error' + (s.errors.length ? ': ' + s.errors.join(' | ') : ''));
 	await s.ctx.close();
 	s = await boot(browser, 'lesson=3_5');
 	check(s.logs.some(l => l.includes('elyse: boot ok lesson=3_5')), 'touch, Chapter 3 (lesson 3.5): boots');
-	await changed(s, async () => { for (let i = 0; i < 3; i++) { await tap(s, ARROW_RIGHT); } }, 'touch, Chapter 3: the right tab arrow scrolls the tab bar');
-	await changed(s, () => tap(s, TAB_LIMITING_AFTER_3_ARROWS), 'touch, Chapter 3: tapping the Limiting factor tab opens the puzzle');
+	await changed(s, async () => { for (let i = 0; i < 5; i++) { await tap(s, ARROW_RIGHT); } }, 'touch, Chapter 3: the right tab arrow (five taps) scrolls the tab bar');
+	await changed(s, () => tap(s, TAB_LIMITING_AFTER_5_ARROWS), 'touch, Chapter 3: tapping the Limiting factor tab opens the puzzle');
 	await s.frame.screenshot({ path: `${shots}/touch-3_5-limiting.png` });
 	await changed(s, () => tap(s, ACTIVITY), 'touch, Chapter 3: tapping an answer (Activity) selects it');
 	await changed(s, () => tap(s, CHECK_AFTER_ACTIVITY), 'touch, Chapter 3: tapping Check gives feedback');

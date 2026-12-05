@@ -3,7 +3,7 @@
 set -e
 G="${GODOT:-C:/Users/seanm/Nextcloud2/Gamedev/Godot_v4.7.2-stable_win64_console.exe}"
 PORT="${PORT:-8841}"
-export NODE_PATH="${NODE_PATH:-C:/Users/seanm/Nextcloud2/Gamedev/Website/game-sim-server/node_modules}"
+export NODE_PATH="${NODE_PATH:-C:/Users/seanm/Nextcloud2/Website/game-sim-server/node_modules}"
 rm -rf build/site && mkdir -p build/site/game build/web shots
 "$G" --headless --path . --import > /dev/null 2>&1 || true
 "$G" --headless --path . --export-release Web build/web/index.html 2>&1 | grep -E "ERROR" || true
@@ -16,3 +16,4 @@ trap 'kill $SRV 2>/dev/null' EXIT
 sleep 1
 node tests/web/web_smoke.js shots
 node tests/web/touch_check.js shots
+node tests/web/a11y_check.js

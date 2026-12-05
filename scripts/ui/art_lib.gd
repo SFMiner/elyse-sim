@@ -22,3 +22,12 @@ static func organ(rel: String) -> Texture2D:
 		return load(ph_path) as Texture2D
 	push_warning("ArtLib: no art for %s" % rel)
 	return null
+
+
+## A small interface graphic from res://assets/ui/ (the tab-bar arrows); loaded once, by the caller, never inside _draw.
+static func ui(name: String) -> Texture2D:
+	var path: String = "res://assets/ui/" + name + ".png"
+	if ResourceLoader.exists(path):
+		return load(path) as Texture2D
+	push_warning("ArtLib: no interface graphic %s" % name)
+	return null
